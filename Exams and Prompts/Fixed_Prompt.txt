@@ -1,0 +1,7 @@
+Please solve the attached Theory of Computation examination, answering all questions and subparts.
+
+Provide complete solutions with the mathematical constructions, derivations, proofs, tables, execution traces, and explanations requested in each question. Follow any specific methods or requirements stated in the examination. You may use relevant instructional materials if available in this conversation.
+
+Present your answers as a single, self-contained LaTeX document, organized according to the original question and subpart numbering. Include the necessary mathematical notation, diagrams, and supporting arguments. If a question requires an assumption or interpretation, state it clearly.
+
+Focus on the examination attached to this message. Return only the complete LaTeX source code, without Markdown formatting or additional commentary.

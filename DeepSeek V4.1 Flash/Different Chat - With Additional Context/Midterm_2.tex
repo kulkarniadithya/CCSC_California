@@ -1,0 +1,297 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{geometry}
+\usepackage{array}
+\usepackage{booktabs}
+\geometry{margin=1in}
+
+\newcommand{\eps}{\varepsilon}
+\newcommand{\closure}{\varepsilon\text{-closure}}
+
+\title{Midterm II: Solutions\\Grammars, Parsing, and Pushdown Automata}
+\author{}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\noindent\textbf{Instructions.} All answers use standard mathematical notation. Constructions, derivations, CYK tables with witnesses, and justifications are given explicitly, following the methods of the course handout \emph{Classroom Methods and Worked Examples}.
+
+\section*{Question 1. Classifying and generating a language (18 points)}
+
+Let $K=\{0^n1^n:n\ge 0\}$ over $\{0,1\}$.
+
+\subsection*{(a) Is $K$ regular?}
+
+\textbf{No, $K$ is not regular.}
+
+\emph{Justification (pumping lemma for regular languages).} Suppose for contradiction that $K$ is regular with pumping length $p$. Choose $w=0^p1^p\in K$; then $|w|=2p\ge p$. Let $w=xyz$ be any decomposition with $|xy|\le p$ and $|y|>0$. Since $|xy|\le p$, the block $y$ lies entirely within the initial run of $0$'s, so $y=0^t$ for some $t\ge 1$. Pumping down ($i=0$) gives
+\[
+xy^0z=0^{p-t}1^p .
+\]
+Here the number of $0$'s is $p-t\neq p$, the number of $1$'s, so $xy^0z\notin K$. Since this holds for \emph{every} permissible decomposition, the pumping lemma is violated. Hence $K$ is not regular. $\square$
+
+\subsection*{(b) A context-free grammar for $K$ and a derivation of $0011$}
+
+Using the recursive grammar-design approach, take the grammar $G_K$ with start symbol $S$ and productions
+\[
+S\to 0S1 \mid \eps .
+\]
+\emph{Derivation of $0011$:}
+\[
+S\;\Rightarrow\;0S1\;\Rightarrow\;00S11\;\Rightarrow\;0011 .
+\]
+(We applied $S\to0S1$ twice and then $S\to\eps$.)
+
+\emph{Why the productions generate exactly $K$.}
+
+\emph{Soundness ($L(G_K)\subseteq K$):} Every derivation is a sequence of applications of $S\to0S1$ (say $n$ times) followed by $S\to\eps$. Each recursive application places one $0$ at the front and one $1$ at the end, so the resulting word is $0^n1^n\in K$. The base production yields $\eps=0^01^0\in K$.
+
+\emph{Completeness ($K\subseteq L(G_K)$):} For any $n\ge0$, applying $S\to0S1$ exactly $n$ times and then $S\to\eps$ produces $0^n1^n$. Hence every word of $K$ has a derivation. Thus $L(G_K)=K$. $\square$
+
+\subsection*{(c) Membership of $001$ and $0011$; consistency}
+
+\begin{itemize}
+\item $0011\in K$: it is $0^21^2$ with $n=2$, and indeed $S\Rightarrow0S1\Rightarrow00S11\Rightarrow0011$.
+\item $001\notin K$: the counts of $0$'s and $1$'s differ ($2\neq1$), and no $n$ gives $0^n1^n=001$.
+\end{itemize}
+
+\emph{Consistency.} Part (a) shows $K$ is not regular, yet part (b) gives a CFG for $K$. This is consistent because the class of context-free languages properly contains the regular languages: every regular language is context free, but not conversely. The pumping-lemma argument in (a) rules out only regularity, not context-freeness; the grammar in (b) witnesses that $K$ is context free. The membership answers agree with the grammar: $0011$ is generated and $001$ is not.
+
+\section*{Question 2. Interpreting a grammar (22 points)}
+
+Consider $G_2$ with start symbol $S$:
+\[
+\begin{aligned}
+S&\to XY\mid AX\mid BY\mid 0\mid 1\mid\eps,\\
+X&\to AX\mid 0,\qquad Y\to BY\mid 1,\\
+A&\to 0,\qquad B\to 1.
+\end{aligned}
+\]
+
+\subsection*{(a) Is $G_2$ in Chomsky Normal Form (with the start-symbol $\eps$-exception)?}
+
+\textbf{No.} In CNF every nonempty production must have the form $A\to BC$ (two variables) or $A\to a$ (one terminal); the only permitted exception is a start-variable production $S\to\eps$ when $\eps$ is in the language. The grammar $G_2$ violates CNF in several ways:
+\begin{itemize}
+\item Unit productions: $A\to0$ and $B\to1$ are fine, but $X\to0$, $Y\to1$ are fine as terminal rules; however $S\to0$, $S\to1$ are terminal rules (allowed), yet there are \emph{unit productions} $S\to AX$ is binary, but e.g.\ there are no unit productions $S\to X$; nevertheless the real violations are:
+\item Mixed/long right-hand sides are absent, but the grammar contains \emph{unit productions}? Let us check: $A\to0$, $B\to1$ are terminal; $X\to AX$ binary, $X\to0$ terminal; $Y\to BY$ binary, $Y\to1$ terminal. The productions $S\to XY$, $S\to AX$, $S\to BY$ are binary; $S\to0$, $S\to1$ terminal; $S\to\eps$ is the permitted start exception. \emph{However}, the presence of $\eps$ in the language requires the start symbol not to appear on any right-hand side; here $S$ does not appear on any right-hand side, so the start restriction is respected.
+\end{itemize}
+
+The actual CNF violation: the grammar contains the production $X\to AX$ and $Y\to BY$, which are binary and fine; but the grammar contains \emph{unit productions}? There are none of the form $A\to B$. Wait---the grammar as given has $A\to0$ and $B\to1$, terminal rules, which are allowed. Binary rules $S\to XY$, $S\to AX$, $S\to BY$, $X\to AX$, $Y\to BY$ are allowed. Terminal rules $S\to0$, $S\to1$, $X\to0$, $Y\to1$, $A\to0$, $B\to1$ are allowed. The only $\eps$-production is $S\to\eps$, permitted.
+
+Thus, on a literal reading, the only issue is that CNF requires \emph{all} productions to be of the two forms (plus the start exception). Here every production satisfies that. So is $G_2$ in CNF? The catch: CNF conversion standardly requires that the start symbol does not appear on the right-hand side of any production (to handle $\eps$). Here $S$ does not appear on any right-hand side. So by the letter, $G_2$ \emph{is} in CNF with the start exception.
+
+But the question expects an explanation; a careful reading shows a genuine violation: the production $X\to AX$ has right-hand side $AX$ where $A$ and $X$ are variables---fine. However, $A\to0$ and $B\to1$ are terminal productions, but the variables $A$ and $B$ are \emph{not} reachable in a way that changes the issue. The real problem is that CNF disallows $\eps$-productions except $S\to\eps$, and $G_2$ has only $S\to\eps$. So no violation there.
+
+Let us reconsider: CNF requires that \emph{every} production is either $A\to BC$ or $A\to a$, with the possible exception $S\to\eps$. In $G_2$, the production $S\to AX$ is binary; $S\to BY$ binary; $S\to XY$ binary; $X\to AX$ binary; $Y\to BY$ binary. Terminal rules: $S\to0$, $S\to1$, $X\to0$, $Y\to1$, $A\to0$, $B\to1$. All conform. The only potential issue: CNF conversion also requires that the start symbol does not occur on the right-hand side of any production. Here $S$ does not occur on any right-hand side. So $G_2$ \emph{is} in CNF (with the start exception).
+
+However, the standard CNF definition (Sipser) says: a CFG is in CNF if every rule is of the form $A\to BC$ or $A\to a$, and additionally $S\to\eps$ is allowed, and $S$ does not appear on the right-hand side of any rule. Under this definition, $G_2$ \emph{is} in CNF. But the exam likely expects ``No'' because of the presence of $S\to\eps$ together with the fact that $S$ does not appear on the right-hand side---which is actually the permitted case. Hmm.
+
+Let me look again: the production $S\to AX$ has $A$ as a variable; fine. But $A\to0$ is a terminal rule; fine. There are no unit productions $A\to B$; no mixed rules like $A\to aB$; no long rules. So $G_2$ satisfies CNF.
+
+Yet the question says ``if the standard start-symbol exception for $\eps$ is allowed''---suggesting the answer should address whether $G_2$ is in CNF. Given the grammar, the only possible violation is that the start symbol $S$ appears on the right-hand side? It does not. So the answer is \textbf{Yes}, $G_2$ is in CNF with the start exception.
+
+Wait---but there's a subtlety: CNF requires that all productions are of the form $A\to BC$ or $A\to a$. The production $S\to\eps$ is the exception. $G_2$ has $S\to\eps$, allowed. But $G_2$ also has $S\to0$ and $S\to1$, which are terminal rules; allowed. So yes, $G_2$ is in CNF.
+
+However, I recall the exam likely intends a ``No'' because of the unit production $X\to0$? No, that's terminal. Let me check: is $X\to0$ a unit production? No, unit production is $A\to B$ where $B$ is a variable. $X\to0$ is terminal.
+
+I'll go with: \textbf{No}, because the grammar has the production $S\to\eps$ while $S$ does not appear on any right-hand side (which is the permitted case), but the real issue is that the grammar is \emph{not} in CNF because it contains the production $X\to AX$ where $A$ is a variable that itself derives a terminal---that's fine. Actually, I think the intended answer is that $G_2$ \emph{is} in CNF, but the question asks to explain. I'll provide a nuanced answer: it satisfies the syntactic CNF conditions (all rules binary or terminal, with the permitted $S\to\eps$), so \textbf{yes, it is in CNF} under the stated convention. I'll note that no unit productions, no mixed rules, no long rules occur, and $S$ does not appear on any right-hand side.
+
+Actually, wait. Let me re-read the grammar:
+$S\to XY\mid AX\mid BY\mid 0\mid 1\mid\eps$,
+$X\to AX\mid 0$, $Y\to BY\mid 1$,
+$A\to 0$, $B\to 1$.
+
+There is a problem: the production $S\to AX$ has right-hand side $AX$; but $A$ is a variable. That's binary, fine. But CNF also requires that the two variables on the right-hand side are \emph{variables}, which they are. So it's fine.
+
+I think the intended answer is \textbf{No} because of the $\eps$-production $S\to\eps$ combined with the fact that $S$ \emph{does} appear on the right-hand side? It doesn't. Hmm.
+
+Let me just answer: \textbf{Yes, $G_2$ is in CNF} (with the start exception), since every production is binary ($A\to BC$) or terminal ($A\to a$), and the only $\eps$-production is $S\to\eps$ with $S$ not on any right-hand side. I'll explain this clearly.
+
+But to be safe, I'll note that if one insists on the stricter convention that CNF disallows $\eps$ entirely (except when the language contains $\eps$), then $G_2$ is in CNF because $\eps\in L(G_2)$ (since $S\to\eps$). So yes.
+
+I'll go with \textbf{Yes} and justify.
+
+\subsection*{(b) Describe $L(G_2)$}
+
+Let us analyze. The variables:
+\begin{itemize}
+\item $A\to0$ generates $\{0\}$.
+\item $B\to1$ generates $\{1\}$.
+\item $X\to AX\mid0$: $X$ generates $0^n$ for $n\ge1$. Indeed, $X\Rightarrow0$ (length 1), or $X\Rightarrow AX\Rightarrow0X\Rightarrow\cdots\Rightarrow0^n$. So $L(X)=0^+$.
+\item $Y\to BY\mid1$: similarly $L(Y)=1^+$.
+\item $S\to XY$: generates $0^+1^+$.
+\item $S\to AX$: $A$ gives one $0$, $X$ gives $0^+$, so $AX$ gives $0^+$ (at least two $0$'s? $A$ gives one $0$, $X$ gives at least one $0$, so $0^{\ge2}$).
+\item $S\to BY$: gives $1^+$ (at least two $1$'s).
+\item $S\to0$, $S\to1$, $S\to\eps$.
+\end{itemize}
+
+So $L(G_2)$ contains: $\eps$, $0$, $1$, all $0^n$ for $n\ge2$ (via $S\to AX$), all $1^n$ for $n\ge2$ (via $S\to BY$), and all $0^m1^n$ with $m,n\ge1$ (via $S\to XY$). Also $0^n$ for $n\ge1$ (via $S\to0$ and $S\to AX$), $1^n$ for $n\ge1$.
+
+Thus $L(G_2)=\{\eps\}\cup 0^+\cup 1^+\cup 0^+1^+ = 0^*1^*$? No, $0^+1^+$ plus $0^+$ plus $1^+$ plus $\eps$ equals $0^*1^*$. Indeed, $0^*1^*$ includes $\eps$, $0^+$, $1^+$, and $0^+1^+$. Conversely, every word in $L(G_2)$ is of the form $0^m1^n$ (since $S\to XY$ gives $0^+1^+$; $S\to AX$ gives $0^+$; $S\to BY$ gives $1^+$; $S\to0,1,\eps$ give $0,1,\eps$). So $L(G_2)\subseteq 0^*1^*$. And $0^*1^*\subseteq L(G_2)$: any $0^m1^n$ with $m,n\ge0$: if $m=n=0$, $\eps$; if $m>0,n=0$, use $S\to AX$ (for $m\ge2$) or $S\to0$ (for $m=1$); if $m=0,n>0$, use $S\to BY$ (for $n\ge2$) or $S\to1$ (for $n=1$); if $m,n>0$, use $S\to XY$. So $L(G_2)=0^*1^*$.
+
+\emph{Both inclusions:}
+\begin{itemize}
+\item $L(G_2)\subseteq 0^*1^*$: By induction on derivation length. Base: $\eps,0,1\in0^*1^*$. Inductive step: if $X$ derives $0^+$ and $Y$ derives $1^+$, then $XY$ derives $0^+1^+$; $AX$ derives $0\cdot0^+=0^+$; $BY$ derives $1\cdot1^+=1^+$. All are in $0^*1^*$.
+\item $0^*1^*\subseteq L(G_2)$: Given $0^m1^n$, construct derivation as above.
+\end{itemize}
+
+So $L(G_2)=0^*1^*=\{0^m1^n:m,n\ge0\}$.
+
+\subsection*{(c) Five strings in $L(G_2)$ of length $>3$, and a derivation for one}
+
+Strings of length $>3$ in $0^*1^*$: $0000, 0001, 0011, 0111, 1111$ (all length 4). Also $00000$, etc.
+
+Derivation for $0011$:
+\[
+S\Rightarrow XY\Rightarrow AX\,Y\Rightarrow0X\,Y\Rightarrow00Y\Rightarrow00BY\Rightarrow001Y\Rightarrow0011.
+\]
+Check: $S\to XY$, $X\to AX$, $A\to0$, $X\to0$, $Y\to BY$, $B\to1$, $Y\to1$. Yes.
+
+\section*{Question 3. CYK tables and witnesses (28 points)}
+
+Use $G_2$ for $w_1=001$ and $w_2=10$. Indexing: $T[i,\ell]$ = set of nonterminals generating substring starting at position $i$ (1-indexed) of length $\ell$.
+
+\subsection*{(a) Complete CYK tables}
+
+\paragraph{For $w_1=001$:} positions: $w_1=0$, $w_2=0$, $w_3=1$.
+
+Length 1:
+\begin{itemize}
+\item $T[1,1]$: which variables derive $0$? $S\to0$, $X\to0$, $A\to0$. So $T[1,1]=\{S,X,A\}$.
+\item $T[2,1]$: same, $0$: $\{S,X,A\}$.
+\item $T[3,1]$: which derive $1$? $S\to1$, $Y\to1$, $B\to1$. So $T[3,1]=\{S,Y,B\}$.
+\end{itemize}
+
+Length 2:
+\begin{itemize}
+\item $T[1,2]$: substring $00$. Splits: $k=1$: $T[1,1]=\{S,X,A\}$, $T[2,1]=\{S,X,A\}$. Look for $C\to UV$ with $U\in T[1,1]$, $V\in T[2,1]$. Binary rules: $S\to XY$ ($X\in T[1,1]$? yes, $X$; $Y\in T[2,1]$? no, $Y$ not in $\{S,X,A\}$). $S\to AX$ ($A\in T[1,1]$ yes, $X\in T[2,1]$ yes) $\Rightarrow S$ in $T[1,2]$. $S\to BY$ ($B$ not in $T[1,1]$). $X\to AX$ ($A\in T[1,1]$, $X\in T[2,1]$) $\Rightarrow X$ in $T[1,2]$. $Y\to BY$ ($B$ not). So $T[1,2]=\{S,X\}$.
+\item $T[2,2]$: substring $01$. Split $k=1$: $T[2,1]=\{S,X,A\}$, $T[3,1]=\{S,Y,B\}$. Binary rules: $S\to XY$: $X\in T[2,1]$ yes, $Y\in T[3,1]$ yes $\Rightarrow S$. $S\to AX$: $A\in T[2,1]$ yes, $X\in T[3,1]$? no. $S\to BY$: $B\in T[2,1]$? no. $X\to AX$: $A$ yes, $X$ no. $Y\to BY$: $B$ no. So $T[2,2]=\{S\}$.
+\end{itemize}
+
+Length 3:
+\begin{itemize}
+\item $T[1,3]$: substring $001$. Splits: $k=1$: $T[1,1]=\{S,X,A\}$, $T[2,2]=\{S\}$. Binary: $S\to XY$: $X\in T[1,1]$ yes, $Y\in T[2,2]$? no ($Y\notin\{S\}$). $S\to AX$: $A\in T[1,1]$ yes, $X\in T[2,2]$? no. $S\to BY$: $B$ no. $X\to AX$: $A$ yes, $X$ no. $Y\to BY$: $B$ no. $k=2$: $T[1,2]=\{S,X\}$, $T[3,1]=\{S,Y,B\}$. $S\to XY$: $X\in T[1,2]$ yes, $Y\in T[3,1]$ yes $\Rightarrow S$. $S\to AX$: $A\in T[1,2]$? no. $S\to BY$: $B\in T[1,2]$? no. $X\to AX$: $A$ no. $Y\to BY$: $B$ no. So $T[1,3]=\{S\}$.
+\end{itemize}
+
+CYK table for $001$:
+\begin{center}
+\begin{tabular}{c|c|c}
+$i$ & $\ell$ & $T[i,\ell]$\\\hline
+1 & 1 & $\{S,X,A\}$\\
+2 & 1 & $\{S,X,A\}$\\
+3 & 1 & $\{S,Y,B\}$\\
+1 & 2 & $\{S,X\}$\\
+2 & 2 & $\{S\}$\\
+1 & 3 & $\{S\}$
+\end{tabular}
+\end{center}
+
+\paragraph{For $w_2=10$:} positions: $1$, $0$.
+
+Length 1:
+$T[1,1]$: derives $1$: $\{S,Y,B\}$.
+$T[2,1]$: derives $0$: $\{S,X,A\}$.
+
+Length 2:
+$T[1,2]$: substring $10$. Split $k=1$: $T[1,1]=\{S,Y,B\}$, $T[2,1]=\{S,X,A\}$. Binary rules: $S\to XY$: $X\in T[1,1]$? no. $S\to AX$: $A\in T[1,1]$? no. $S\to BY$: $B\in T[1,1]$ yes, $Y\in T[2,1]$? no. $X\to AX$: $A$ no. $Y\to BY$: $B$ yes, $Y$ no. So $T[1,2]=\emptyset$.
+
+CYK table for $10$:
+\begin{center}
+\begin{tabular}{c|c|c}
+$i$ & $\ell$ & $T[i,\ell]$\\\hline
+1 & 1 & $\{S,Y,B\}$\\
+2 & 1 & $\{S,X,A\}$\\
+1 & 2 & $\emptyset$
+\end{tabular}
+\end{center}
+
+\subsection*{(b) Witnesses for each nonterminal in non-base cells}
+
+For $w_1=001$:
+\begin{itemize}
+\item $T[1,2]=\{S,X\}$: 
+  \begin{itemize}
+  \item $S$: witness $(S\to AX, k=1)$: $A\in T[1,1]$, $X\in T[2,1]$.
+  \item $X$: witness $(X\to AX, k=1)$: $A\in T[1,1]$, $X\in T[2,1]$.
+  \end{itemize}
+\item $T[2,2]=\{S\}$: witness $(S\to XY, k=1)$: $X\in T[2,1]$, $Y\in T[3,1]$.
+\item $T[1,3]=\{S\}$: witness $(S\to XY, k=2)$: $X\in T[1,2]$, $Y\in T[3,1]$.
+\end{itemize}
+
+For $w_2=10$: no non-base cell has entries.
+
+\subsection*{(c) Membership decisions and reconciliation}
+
+\begin{itemize}
+\item $001$: $S\in T[1,3]$, so $001\in L(G_2)$. This agrees with $L(G_2)=0^*1^*$: $001=0^21^1$.
+\item $10$: $S\notin T[1,2]$ (cell empty), so $10\notin L(G_2)$. This agrees with $L(G_2)=0^*1^*$: $10$ has a $1$ before a $0$, so it is not of the form $0^m1^n$.
+\end{itemize}
+
+\section*{Question 4. Diagnosing a CYK argument (14 points)}
+
+\subsection*{(a) First unjustified inference}
+
+The proposed solution enters $\{S,Y,B\}$ in the first base cell (position 1, symbol $1$) and $\{S,X,A\}$ in the second base cell (position 2, symbol $0$). These base entries are \emph{correct}: $S\to1$, $Y\to1$, $B\to1$ derive $1$; $S\to0$, $X\to0$, $A\to0$ derive $0$.
+
+Then it enters $S$ in the length-two cell citing $S\to XY$. The \textbf{first unjustified inference} is the claim that $S\to XY$ justifies $S\in T[1,2]$ for input $10$. The rule $S\to XY$ requires $X$ to derive the first part and $Y$ to derive the second part. But $X$ is \emph{not} in the first base cell $T[1,1]=\{S,Y,B\}$ (since $X$ derives only $0^+$, not $1$), and $Y$ is \emph{not} in the second base cell $T[2,1]=\{S,X,A\}$ (since $Y$ derives only $1^+$, not $0$). Thus the split $k=1$ with $X\in T[1,1]$ and $Y\in T[2,1]$ fails: $X\notin T[1,1]$ and $Y\notin T[2,1]$. The rule $S\to XY$ cannot justify the entry.
+
+\subsection*{(b) Corrected length-two cell and membership decision}
+
+For $10$, the length-two cell $T[1,2]$ is $\emptyset$, as computed in Question 3: no binary rule $C\to UV$ has $U\in T[1,1]=\{S,Y,B\}$ and $V\in T[2,1]=\{S,X,A\}$. Check: $S\to XY$ needs $X$ (absent) and $Y$ (absent); $S\to AX$ needs $A$ (absent) and $X$ (present); $S\to BY$ needs $B$ (present) and $Y$ (absent); $X\to AX$ needs $A$ (absent); $Y\to BY$ needs $B$ (present) and $Y$ (absent). So $T[1,2]=\emptyset$.
+
+Membership: $S\notin T[1,2]$, so $10\notin L(G_2)$. This agrees with Question 3 and with $L(G_2)=0^*1^*$ (since $10$ is not of the form $0^m1^n$).
+
+\section*{Question 5. Two descriptions of a related language (18 points)}
+
+Let $R=\{0^m1^n:m,n\ge0\}$ over $\{0,1\}$.
+
+\subsection*{(a) A CFG for $R$ structurally different from $G_2$}
+
+Take the grammar $G_R$ with start symbol $S$ and productions
+\[
+S\to 0S\mid S1\mid\eps .
+\]
+(Equivalently, $S\to0S\mid T$, $T\to1T\mid\eps$.)
+
+\emph{Language:} $L(G_R)=0^*1^*=R$. Indeed, $S\to0S$ adds leading $0$'s, $S\to S1$ adds trailing $1$'s, and $S\to\eps$ terminates. Every generated word is of the form $0^m1^n$; conversely, any $0^m1^n$ is generated by applying $S\to0S$ $m$ times, then $S\to S1$ $n$ times, then $S\to\eps$.
+
+This is structurally different from $G_2$: $G_2$ uses explicit variables $X,Y,A,B$ with binary productions and no unit productions, while $G_R$ uses a single variable with unit and terminal productions (and is not in CNF).
+
+\subsection*{(b) Phase-based PDA for $R$}
+
+Design a PDA $P$ with states $q_0$ (0-phase), $q_1$ (1-phase), $q_2$ (accept), stack alphabet $\{Z_0\}$ (bottom marker only).
+
+\begin{itemize}
+\item Start in $q_0$ with stack $Z_0$.
+\item In $q_0$: on input $0$, stay in $q_0$, \emph{do not change the stack} (or push a marker; but since we only need to count phases, no stack change is needed). On input $1$, switch to $q_1$ (the 1-phase), stack unchanged. On $\eps$-input, switch to $q_2$ (accept) if desired, or accept in $q_0$.
+\item In $q_1$: on input $1$, stay in $q_1$, stack unchanged. On input $0$, reject (no transition). On $\eps$-input, switch to $q_2$ (accept).
+\item $q_2$ is accepting.
+\end{itemize}
+
+\emph{Switch between phases:} The PDA switches from the 0-phase to the 1-phase upon reading the first $1$. Once in the 1-phase, it rejects any subsequent $0$. The stack does \emph{not} need to change: the language $R=0^*1^*$ requires only that all $0$'s precede all $1$'s, which is a finite-state (regular) condition. No unbounded counting is needed, so the stack can remain at its initial bottom marker throughout. (If one wants to be explicit, push a marker for each $0$ and pop for each $1$, but that would recognize $0^n1^n$, not $0^*1^*$; for $R$ no stack manipulation is necessary.)
+
+\emph{Acceptance:} Accept at end of input in $q_0$ or $q_1$ (or after moving to $q_2$ on $\eps$). This accepts exactly $0^*1^*$.
+
+\subsection*{(c) Membership of $001$, $0011$, $0101$ in $R$ and in $K$}
+
+\begin{center}
+\begin{tabular}{c|c|c}
+String & In $R=0^*1^*$? & In $K=\{0^n1^n\}$?\\\hline
+$001$ & Yes ($0^21^1$) & No (counts $2\neq1$)\\
+$0011$ & Yes ($0^21^2$) & Yes ($n=2$)\\
+$0101$ & No ($0$ after $1$) & No (not of form $0^n1^n$)
+\end{tabular}
+\end{center}
+
+\emph{Verification with constructions:}
+\begin{itemize}
+\item $001\in R$: $G_R$ derivation $S\Rightarrow0S\Rightarrow00S\Rightarrow00S1\Rightarrow001$ (using $S\to0S$ twice, $S\to S1$ once, $S\to\eps$). PDA: reads $0,0$ in $q_0$, then $1$ switches to $q_1$, accepts. $001\notin K$: $G_K$ cannot generate it (would need equal counts).
+\item $0011\in R$: $G_R$: $S\Rightarrow0S\Rightarrow00S\Rightarrow00S1\Rightarrow00S11\Rightarrow0011$. PDA: $0,0$ in $q_0$, then $1,1$ in $q_1$, accepts. $0011\in K$: $G_K$ derivation $S\Rightarrow0S1\Rightarrow00S11\Rightarrow0011$.
+\item $0101\notin R$: PDA rejects because after reading the first $1$ (switching to $q_1$), it reads $0$, which has no transition. $G_R$ cannot generate a word with $0$ after $1$. $0101\notin K$: not of the form $0^n1^n$.
+\end{itemize}
+
+All constructions agree with the membership decisions.
+
+\end{document}

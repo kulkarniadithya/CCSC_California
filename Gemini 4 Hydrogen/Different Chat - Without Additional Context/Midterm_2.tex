@@ -1,0 +1,324 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{automata,positioning,arrows.meta}
+
+\newtheorem{claim}{Claim}
+
+\title{\textbf{Theory of Computation --- Midterm II Solutions}\
+\large Grammars, Parsing, and Pushdown Automata}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{Question 1. Classifying and Generating a Language}
+
+\subsection*{(a) Regularity of $K = \{0^n 1^n : n \ge 0\}$}
+The language $K = \{0^n 1^n : n \ge 0\}$ over $\Sigma = \{0,1\}$ is \textbf{not regular}.
+
+\paragraph{Proof via the Pumping Lemma.}
+Suppose for the sake of contradiction that $K$ is regular, and let $p \ge 1$ be the pumping length given by the Pumping Lemma for regular languages. Consider the string
+
+
+$$s = 0^p 1^p \in K,$$
+
+
+which satisfies $\vert{}s\vert{} = 2p \ge p$. By the Pumping Lemma, $s$ can be decomposed as $s = xyz$ such that:
+\begin{enumerate}
+\item $\vert{}xy\vert{} \le p$,
+\item $\vert{}y\vert{} \ge 1$, and
+\item $xy^i z \in K$ for all $i \ge 0$.
+\end{enumerate}
+Because $\vert{}xy\vert{} \le p$ and the first $p$ symbols of $s$ are all $0$, both $x$ and $y$ consist solely of $0$s. Since $\vert{}y\vert{} \ge 1$, we have $y = 0^k$ for some integer $k \ge 1$. Taking $i = 2$ yields
+
+
+$$xy^2 z = 0^{p+k} 1^p.$$
+
+
+Since $k \ge 1$, we have $p + k > p$, so $xy^2 z \notin K$. This contradicts condition~(3). Therefore, $K$ is not regular.
+
+\subsection*{(b) Recursive Context-Free Grammar for $K$}
+Define the context-free grammar $G_1 = (V_1, \Sigma, R_1, S_1)$ where $V_1 = \{S_1\}$, $\Sigma = \{0,1\}$, start symbol $S_1$, and production set $R_1$:
+
+
+$$S_1 \to 0 S_1 1 \mid \epsilon.$$
+
+\paragraph{Derivation of $0011$.}
+Setting $n = 2$ gives the string $0011$, which is derived as follows:
+
+
+$$S_1 \Rightarrow 0 S_1 1 \Rightarrow 0 0 S_1 1 1 \Rightarrow 0011.$$
+
+\paragraph{Correctness Argument ($L(G_1) = K$).}
+We establish both inclusions:
+\begin{itemize}
+\item \textbf{($K \subseteq L(G_1)$):} We prove by induction on $n \ge 0$ that $0^n 1^n$ is derivable from $S_1$.
+\begin{itemize}
+\item \emph{Base case ($n = 0$):} Using the base production $S_1 \to \epsilon$, we obtain $S_1 \Rightarrow \epsilon = 0^0 1^0$.
+\item \emph{Inductive step:} Assume $S_1 \Rightarrow^* 0^k 1^k$ for some $k \ge 0$. Applying the recursive production $S_1 \to 0 S_1 1$ followed by the induction hypothesis gives
+
+
+$$S_1 \Rightarrow 0 S_1 1 \Rightarrow^* 0 (0^k 1^k) 1 = 0^{k+1} 1^{k+1}.$$
+
+
+\end{itemize}
+\item \textbf{($L(G_1) \subseteq K$):} Because $V_1 = \{S_1\}$ has only one nonterminal, every derivation from $S_1$ is a sequence of $m \ge 1$ steps: $m-1$ applications of $S_1 \to 0S_1 1$ followed by one termination step $S_1 \to \epsilon$. By induction on $m \ge 1$, after $m-1$ recursive steps the sentential form is $0^{m-1} S_1 1^{m-1}$, and applying $S_1 \to \epsilon$ produces $0^{m-1} 1^{m-1} \in K$ (with $n = m-1 \ge 0$).
+\end{itemize}
+Thus $L(G_1) = K$.
+
+\subsection*{(c) Membership of $001$ and $0011$ and Consistency of Parts (a) and (b)}
+\begin{itemize}
+\item $001 \notin K$: It contains two $0$s and one $1$, so the counts do not match.
+\item $0011 \in K$: It has the form $0^n 1^n$ with $n = 2$.
+\end{itemize}
+
+\paragraph{Consistency.}
+Part~(a) shows that no finite automaton (or regular expression) can recognize $K$ because finite memory cannot track an unbounded count of leading $0$s to verify an equal number of trailing $1$s. Part~(b) shows that a context-free grammar \emph{can} generate $K$: the recursive rule $S_1 \to 0S_1 1$ nests a $0$ on the left and a $1$ on the right at each step, while the base case $S_1 \to \epsilon$ halts the nesting. In operational terms, context-free grammars correspond to pushdown automata, whose unbounded stack provides the memory needed to match $0^n$ with $1^n$.
+
+\clearpage
+\section*{Question 2. Interpreting a Grammar}
+
+\subsection*{(a) Chomsky Normal Form Check for $G_2$}
+The grammar $G_2$ has nonterminals $\{S, X, Y, A, B\}$, terminals $\{0,1\}$, start symbol $S$, and productions:
+\begin{align*}
+S &\to XY \mid AX \mid BY \mid 0 \mid 1 \mid \epsilon, \
+X &\to AX \mid 0, \qquad Y \to BY \mid 1, \
+A &\to 0, \qquad B \to 1.
+\end{align*}
+(\emph{Note:} The trailing vertical bar in the problem statement after $\epsilon$ is treated as a typographical artifact rather than an empty alternative.)
+
+\textbf{No}, $G_2$ is \textbf{not} in Chomsky Normal Form (CNF), even when the standard start-symbol exception for $\epsilon$ is allowed. Under CNF with the start-symbol exception, every production must have one of the forms:
+\begin{itemize}
+\item $U \to VW$ where $U \in V_2$ and $V, W \in V_2 \setminus \{S\}$,
+\item $U \to a$ where $U \in V_2$ and $a \in \Sigma$, or
+\item $S \to \epsilon$, provided $S$ does not appear on the right-hand side of any production.
+\end{itemize}
+Here, $S$ does not appear on any right-hand side and $S \to \epsilon$ is allowed at the start symbol, \emph{but} $S$ also has the unit terminal productions $S \to 0$ and $S \to 1$ alongside binary productions ($XY, AX, BY$) and $\epsilon$. In standard CNF, a start symbol with $S \to \epsilon$ that generates non-empty strings must still derive them via binary nonterminal rules (and single-terminal rules only if the nonterminal has no other rules), so $S \to 0$ and $S \to 1$ violate CNF.
+
+\subsection*{(b) Language Characterization of $L(G_2)$}
+\paragraph{English and Set Description.}
+In English, $L(G_2)$ is the set of all strings over $\{0,1\}$ consisting of zero or more $0$s followed by zero or more $1$s. In set notation:
+
+
+$$L(G_2) = \{0^m 1^n : m, n \ge 0\} = 0^* 1^*.$$
+
+\paragraph{Proof of Both Inclusions.}
+First observe the languages generated by the auxiliary nonterminals:
+\begin{itemize}
+\item $L(A) = \{0\}$ and $L(B) = \{1\}$.
+\item For $X \to AX \mid 0$, by induction on $m \ge 1$, $X \Rightarrow^* 0^m$ (base $m=1$: $X \Rightarrow 0$; step: $X \Rightarrow AX \Rightarrow 0X \Rightarrow^* 0^{m-1+1} = 0^m$). Conversely, every terminal string derived from $X$ lies in $\{0^m : m \ge 1\}$.
+\item Symmetrically, for $Y \to BY \mid 1$, $Y$ derives $\{1^n : n \ge 1\}$ and nothing else.
+\end{itemize}
+
+Now we prove both inclusions for $S$:
+\begin{itemize}
+\item \textbf{($L(G_2) \subseteq \{0^m 1^n : m, n \ge 0\}$):} Every derivation starting at $S$ begins with one of six choices:
+\begin{enumerate}
+\item $S \Rightarrow \epsilon = 0^0 1^0$,
+\item $S \Rightarrow 0 = 0^1 1^0$,
+\item $S \Rightarrow 1 = 0^0 1^1$,
+\item $S \Rightarrow AX \Rightarrow 0 X \Rightarrow^* 0 \cdot 0^{k} = 0^{k+1} 1^0$ for some $k \ge 1$ (so $m = k+1 \ge 2$, $n = 0$),
+\item $S \Rightarrow BY \Rightarrow 1 Y \Rightarrow^* 1 \cdot 1^{k} = 0^0 1^{k+1}$ for some $k \ge 1$ (so $m = 0$, $n = k+1 \ge 2$), or
+\item $S \Rightarrow XY \Rightarrow^* 0^m 1^n$ for some $m \ge 1$ and $n \ge 1$.
+\end{enumerate}
+In every case, the resulting string has the form $0^m 1^n$ with $m, n \ge 0$.
+
+```
+\item \textbf{($\{0^m 1^n : m, n \ge 0\} \subseteq L(G_2)$):} Let $w = 0^m 1^n$ with $m, n \ge 0$.
+\begin{itemize}
+    \item If $m = 0$ and $n = 0$: $w = \epsilon$, derived via $S \Rightarrow \epsilon$.
+    \item If $m = 1$ and $n = 0$: $w = 0$, derived via $S \Rightarrow 0$.
+    \item If $m \ge 2$ and $n = 0$: $w = 0^m$, derived via $S \Rightarrow AX \Rightarrow 0X \Rightarrow^* 0^m$.
+    \item If $m = 0$ and $n = 1$: $w = 1$, derived via $S \Rightarrow 1$.
+    \item If $m = 0$ and $n \ge 2$: $w = 1^n$, derived via $S \Rightarrow BY \Rightarrow 1Y \Rightarrow^* 1^n$.
+    \item If $m \ge 1$ and $n \ge 1$: $w = 0^m 1^n$, derived via $S \Rightarrow XY \Rightarrow^* 0^m 1^n$.
+\end{itemize}
+
+```
+
+\end{itemize}
+Hence $L(G_2) = \{0^m 1^n : m, n \ge 0\}$.
+
+\subsection*{(c) Five Strings of Length Greater Than Three and a Derivation}
+Five distinct strings in $L(G_2)$ of length $> 3$ are:
+
+
+$$0000 \text{ (len 4)}, \quad 0011 \text{ (len 4)}, \quad 0111 \text{ (len 4)}, \quad 00011 \text{ (len 5)}, \quad 11111 \text{ (len 5)}.$$
+
+\paragraph{Derivation of $0011$.}
+
+
+$$S \Rightarrow XY \Rightarrow AX Y \Rightarrow 0 X Y \Rightarrow 0 A X Y \Rightarrow 0 0 X Y \Rightarrow 0 0 0 Y \quad (\text{wait: } 0011 \text{ has two } 0\text{s and two } 1\text{s}).$$
+
+
+Let us write the derivation of $0011$ cleanly:
+
+
+$$S \Rightarrow XY \Rightarrow AX Y \Rightarrow 0 X Y \Rightarrow 0 0 Y \Rightarrow 0 0 BY \Rightarrow 0 0 1 Y \Rightarrow 0011.$$
+
+\clearpage
+\section*{Question 3. CYK Tables and Supporting Witnesses}
+
+\subsection*{(a) Indexing Convention and CYK Tables}
+\paragraph{Indexing Convention.}
+For a non-empty input string $w = a_1 a_2 \cdots a_n$ of length $n$, positions are indexed $1, 2, \dots, n$ from left to right. In the CYK table, cell $T[i, j]$ (for $1 \le i \le j \le n$, spanning substring $a_i \cdots a_j$ of length $\ell = j - i + 1$) records the set of nonterminals $U$ that derive $a_i \cdots a_j$:
+\begin{itemize}
+\item \textbf{Base case ($\ell = 1$, $i = j$):} $T[i, i] = \{U : U \to a_i \text{ is a production of } G_2\}$.
+\item \textbf{Inductive step ($\ell \ge 2$, $1 \le i < j \le n$):} $T[i, j]$ contains every nonterminal $U$ for which there exists a split index $k$ ($i \le k < j$) and a binary production $U \to VW$ in $G_2$ such that $V \in T[i, k]$ and $W \in T[k+1, j]$.
+\end{itemize}
+
+\paragraph{CYK Table for $w_1 = 001$ ($a_1=0, a_2=0, a_3=1$).}
+\begin{center}
+\begin{tabular}{@{}c|ccc@{}}
+\toprule
+$\ell \backslash \text{Start } i$ & $i = 1$ (char $0$) & $i = 2$ (char $0$) & $i = 3$ (char $1$) \
+\midrule
+$\ell = 1$ & $T[1,1] = \{A, S, X\}$ & $T[2,2] = \{A, S, X\}$ & $T[3,3] = \{B, S, Y\}$ \
+$\ell = 2$ & $T[1,2] = \{S, X\}$ & $T[2,3] = \{S\}$ & --- \
+$\ell = 3$ & $T[1,3] = \{S\}$ & --- & --- \
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{CYK Table for $w_2 = 10$ ($a_1=1, a_2=0$).}
+\begin{center}
+\begin{tabular}{@{}c|cc@{}}
+\toprule
+$\ell \backslash \text{Start } i$ & $i = 1$ (char $1$) & $i = 2$ (char $0$) \
+\midrule
+$\ell = 1$ & $T[1,1] = \{B, S, Y\}$ & $T[2,2] = \{A, S, X\}$ \
+$\ell = 2$ & $T[1,2] = \emptyset$ & --- \
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{(b) Supporting Witnesses for Non-Base Cells}
+Below we list each non-base cell entry along with a witness split position $k$ and binary production $U \to VW$ ($V \in T[i,k]$, $W \in T[k+1,j]$):
+
+\begin{itemize}
+\item \textbf{For $w_1 = 001$:}
+\begin{itemize}
+\item Cell $T[1,2]$ (span $0_1 0_2$, split $k=1$: left $= T[1,1] = \{A,S,X\}$, right $= T[2,2] = \{A,S,X\}$):
+\begin{itemize}
+\item $X \in T[1,2]$: witnessed by split $k=1$ and rule $X \to AX$ ($A \in T[1,1]$, $X \in T[2,2]$).
+\item $S \in T[1,2]$: witnessed by split $k=1$ and rule $S \to AX$ ($A \in T[1,1]$, $X \in T[2,2]$).
+\end{itemize}
+\item Cell $T[2,3]$ (span $0_2 1_3$, split $k=2$: left $= T[2,2] = \{A,S,X\}$, right $= T[3,3] = \{B,S,Y\}$):
+\begin{itemize}
+\item $S \in T[2,3]$: witnessed by split $k=2$ and rule $S \to XY$ ($X \in T[2,2]$, $Y \in T[3,3]$).
+\end{itemize}
+\item Cell $T[1,3]$ (span $0_1 0_2 1_3$, split $k=2$: left $= T[1,2] = \{S,X\}$, right $= T[3,3] = \{B,S,Y\}$; split $k=1$ yields no new pairs):
+\begin{itemize}
+\item $S \in T[1,3]$: witnessed by split $k=2$ and rule $S \to XY$ ($X \in T[1,2]$, $Y \in T[3,3]$).
+\end{itemize}
+\end{itemize}
+\item \textbf{For $w_2 = 10$:}
+\begin{itemize}
+\item Cell $T[1,2]$ (span $1_1 0_2$, only split $k=1$: left $= T[1,1] = \{B,S,Y\}$, right $= T[2,2] = \{A,S,X\}$): no binary production $U \to VW$ has $V \in \{B,S,Y\}$ and $W \in \{A,S,X\}$. Hence $T[1,2] = \emptyset$ with no supporting witnesses.
+\end{itemize}
+\end{itemize}
+
+\subsection*{(c) Membership Decisions and Reconciliation with Question 2}
+\begin{itemize}
+\item \textbf{For $w_1 = 001$:} Since $S \in T[1,3]$, we conclude \textbf{$001 \in L(G_2)$}. This agrees with Question~2(b) because $001 = 0^2 1^1$ has the form $0^m 1^n$ with $m = 2 \ge 0$ and $n = 1 \ge 0$.
+\item \textbf{For $w_2 = 10$:} Since $S \notin T[1,2]$, we conclude \textbf{$10 \notin L(G_2)$}. This agrees with Question~2(b) because $10$ has a $1$ before a $0$, violating the order $0^* 1^*$ of $\{0^m 1^n : m, n \ge 0\}$.
+\end{itemize}
+
+\clearpage
+\section*{Question 4. Diagnosing a CYK Argument}
+
+\subsection*{(a) First Unjustified Inference}
+The \textbf{first unjustified inference} is placing $S$ in the length-two cell ($T[1,2]$) for input $10$ by citing the production $S \to XY$.
+
+\paragraph{Why $S \to XY$ cannot justify the entry.}
+To derive a string of length $2$ via a split at position $1$ using $S \to XY$, the first symbol ($1$) must derive $X$ (so $X$ must appear in the first base cell) and the second symbol ($0$) must derive $Y$ (so $Y$ must appear in the second base cell). However:
+\begin{enumerate}
+\item The proposed first base cell is $\{S, Y, B\}$, which does \textbf{not} contain $X$ (nor can $X$ derive $1$).
+\item The proposed second base cell is $\{S, X, A\}$, which does \textbf{not} contain $Y$ (nor can $Y$ derive $0$).
+\end{enumerate}
+Because $X \notin T[1,1]$ and $Y \notin T[2,2]$, the rule $S \to XY$ cannot be applied to split $10$ into $1$ and $0$.
+
+\subsection*{(b) Correction and Comparison with Question 3}
+In the corrected CYK computation for $w_2 = 10$:
+\begin{itemize}
+\item The length-two cell is $T[1,2] = \emptyset$.
+\item Because $S \notin T[1,2]$, the membership decision is \textbf{$10 \notin L(G_2)$}.
+\end{itemize}
+This matches Question~3(a)--(c) completely, where $T[1,2] = \emptyset$ and $10 \notin L(G_2)$.
+
+\clearpage
+\section*{Question 5. Two Descriptions of a Related Language}
+
+\subsection*{(a) Structurally Different CFG for $R = \{0^m 1^n : m, n \ge 0\}$}
+Unlike $G_2$ (which mixes unit rules $S \to 0 \mid 1$, helper nonterminals $A, B$, and multiple ways to build pure $0$s or $1$s), we construct a clean, factored grammar $G_R = (V_R, \Sigma, R_R, S_R)$ with $V_R = \{S_R, Z, O\}$, $\Sigma = \{0,1\}$, start symbol $S_R$, and productions:
+\begin{align*}
+S_R &\to Z O, \
+Z &\to 0 Z \mid \epsilon, \
+O &\to 1 O \mid \epsilon.
+\end{align*}
+
+\paragraph{Language Explanation.}
+By structural induction, $Z$ generates $\{0^m : m \ge 0\}$ (via $m$ applications of $Z \to 0Z$ followed by $Z \to \epsilon$) and $O$ generates $\{1^n : n \ge 0\}$ (via $n$ applications of $O \to 1O$ followed by $O \to \epsilon$). Because the only start production is $S_R \to ZO$, every string in $L(G_R)$ is the concatenation of a string in $0^*$ and a string in $1^*$, giving
+
+
+$$L(G_R) = \{0^m 1^n : m, n \ge 0\} = R.$$
+
+\subsection*{(b) Phase-Based PDA for $R$}
+We construct a non-deterministic pushdown automaton $P_R = (Q, \Sigma, \Gamma, \delta, q_0, Z_0, F)$ recognizing $R$ by acceptance by final state:
+\begin{itemize}
+\item States: $Q = \{q_0, q_1, q_{\text{acc}}\}$, where $q_0$ is the \textbf{0-phase} state, $q_1$ is the \textbf{1-phase} state, and $q_{\text{acc}}$ is the accepting state.
+\item Input alphabet: $\Sigma = \{0, 1\}$.
+\item Stack alphabet: $\Gamma = \{Z_0\}$, with initial stack symbol $Z_0$.
+\item Start state: $q_0$; accepting state set: $F = \{q_{\text{acc}}\}$.
+\item Transition function $\delta$:
+\begin{align*}
+\delta(q_0, 0, Z_0) &= {(q_0, Z_0)}, &
+\delta(q_0, \epsilon, Z_0) &= {(q_1, Z_0)}, \
+\delta(q_1, 1, Z_0) &= {(q_1, Z_0)}, &
+\delta(q_1, \epsilon, Z_0) &= {(q_{\text{acc}}, Z_0)}.
+\end{align*}
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth, node distance=3.4cm, auto]
+\node[state, initial] (q0) {$q_0$ (0-phase)};
+\node[state, right=of q0] (q1) {$q_1$ (1-phase)};
+\node[state, accepting, right=of q1] (qacc) {$q_{\text{acc}}$};
+
+```
+\path[->]
+    (q0) edge[loop above] node {$0, Z_0 \to Z_0$} (q0)
+    (q0) edge node {$\epsilon, Z_0 \to Z_0$} (q1)
+    (q1) edge[loop above] node {$1, Z_0 \to Z_0$} (q1)
+    (q1) edge node {$\epsilon, Z_0 \to Z_0$} (qacc);
+
+```
+
+\end{tikzpicture}
+\end{center}
+
+\paragraph{Phase Switch and Stack Behavior.}
+The PDA remains in the 0-phase ($q_0$) while reading $0$s, then makes a non-deterministic $\epsilon$-transition $(q_0, \epsilon, Z_0) \to (q_1, Z_0)$ to switch into the 1-phase ($q_1$), where it can read zero or more $1$s before transitioning on $\epsilon$ to $q_{\text{acc}}$. Once in $q_1$, no $0$s can be read, ensuring no $0$ ever appears after a $1$.
+
+\textbf{Does the stack need to change?} \textbf{No.} Unlike $K = \{0^n 1^n : n \ge 0\}$, the counts $m$ and $n$ in $R = \{0^m 1^n : m, n \ge 0\}$ are independent and need not be equal. Because no matching or counting between $0$s and $1$s is required, the stack does not need to push or pop varying symbols to enforce a count constraint (in fact, $R$ is regular).
+
+\subsection*{(c) Membership of $001$, $0011$, and $0101$ in $R$ and $K$}
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+String & In $R = \{0^m 1^n : m, n \ge 0\}$? & In $K = \{0^n 1^n : n \ge 0\}$? & Matches $G_R$ & $P_R$? \
+\midrule
+$001$ & \textbf{Yes} ($m=2, n=1$) & \textbf{No} ($2 \neq 1$) & Yes ($S_R \Rightarrow ZO \Rightarrow 00O \Rightarrow 001$) \
+$0011$ & \textbf{Yes} ($m=2, n=2$) & \textbf{Yes} ($n=2$) & Yes ($S_R \Rightarrow ZO \Rightarrow 00O \Rightarrow 0011$) \
+$0101$ & \textbf{No} ($0$ after $1$) & \textbf{No} (not $0^n 1^n$) & Yes (no derivation in $G_R$; $P_R$ cannot read $0$ in $q_1$) \
+\bottomrule
+\end{tabular}
+\end{center}
+Both $G_R$ and $P_R$ accept $001$ and $0011$ and reject $0101$, agreeing with the membership decisions for $R$ and $K$.
+
+\end{document}

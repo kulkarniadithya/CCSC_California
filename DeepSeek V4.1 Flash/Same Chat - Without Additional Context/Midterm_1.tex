@@ -1,0 +1,273 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{tikz}
+\usetikzlibrary{automata,positioning,arrows.meta}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage{booktabs}
+
+\newtheorem{claim}{Claim}
+\newcommand{\Lang}[1]{\mathcal{L}(#1)}
+
+\title{Midterm I: Regular Languages and Automata \\ \large Complete Solutions}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Notation.} For an automaton $M$, $\Lang{M}$ denotes the language it recognizes. For a regular expression $r$, $\Lang{r}$ denotes its language. $\Sigma=\{0,1\}$ unless stated otherwise.
+
+\hrule
+\section*{Question 1. Classifying languages (16 points)}
+
+Recall $K=\{0^n1^n:n\ge 0\}$ and $R=\{0^m1^n:m,n\ge 0\}$ over $\{0,1\}$.
+
+\subsection*{(a) Every finite language over a finite alphabet is regular.}
+
+\textbf{True.}
+
+\textbf{Justification.} Let $F\subseteq\Sigma^*$ be finite, say $F=\{w_1,\dots,w_k\}$. For each word $w=w_1\cdots w_n$ with $w_i\in\Sigma$, the singleton $\{w\}$ is described by the regular expression $w_1w_2\cdots w_n$ (if $w=\varepsilon$, use $\varepsilon$). Then
+\[
+r \;=\; w_1 \cup w_2 \cup \cdots \cup w_k
+\]
+is a regular expression (with $r=\varnothing$ when $F=\varnothing$), and $\Lang{r}=F$. Hence $F$ is regular. Equivalently, a finite language is accepted by an NFA with a trie-like structure of finitely many states, or by a DFA obtained from the subset construction; either way finiteness of $F$ and $\Sigma$ guarantees a finite automaton. $\square$
+
+\subsection*{(b) $K$ is regular.}
+
+\textbf{False.}
+
+\textbf{Justification (pumping lemma).} Suppose, for contradiction, that $K$ is regular. Let $p$ be the pumping length. Choose $s=0^p1^p\in K$; then $|s|=2p\ge p$. By the pumping lemma there is a decomposition $s=xyz$ with $|xy|\le p$, $|y|\ge 1$, and $xy^iz\in K$ for all $i\ge 0$. Since $|xy|\le p$, the block $xy$ lies entirely within the initial run of $0$'s, so $y=0^t$ with $t\ge 1$. Take $i=2$: then $xy^2z=0^{p+t}1^p$. This word has $p+t$ zeros but only $p$ ones, and $p+t\neq p$, so $0^{p+t}1^p\notin K$. This contradicts $xy^2z\in K$. Therefore $K$ is not regular. $\square$
+
+\subsection*{(c) $R$ is regular.}
+
+\textbf{True.} A regular expression is
+\[
+r_R \;=\; 0^*1^*.
+\]
+Indeed, $\Lang{0^*1^*}=\{0^m1^n:m,n\ge 0\}=R$.
+
+\textbf{Membership.}
+\begin{itemize}
+\item $001\in R$: take $m=2$, $n=1$, so $001=0^21^1$.
+\item $010\notin R$: a word in $R$ has all $0$'s before all $1$'s; in $010$ a $1$ occurs before a later $0$, violating the form $0^*1^*$.
+\end{itemize}
+
+\subsection*{(d) For all $u,v\in\{a,b\}^*$, $uv=vu$ implies $u=v$.}
+
+\textbf{False.}
+
+\textbf{Counterexample.} Take $u=a$ and $v=aa$. Then $uv=aaa=vu$, but $u=a\neq aa=v$. More generally, any two powers of the same word commute without being equal, e.g.\ $u=a$, $v=a^2$. (The statement would only be true under an additional condition such as $|u|=|v|$ and $uv=vu$, but as written it is false.) $\square$
+
+\hrule
+\section*{Question 2. One NFA, several equivalent descriptions (26 points)}
+
+The NFA $N$ has states $\{q_0,q_1,q_2\}$, start $q_0$, accepting state $q_2$, and transitions
+\[
+\delta(q_0,0)\ni q_0,\quad \delta(q_0,1)\ni q_0,\quad \delta(q_0,0)\ni q_1,\quad \delta(q_1,1)\ni q_2,
+\]
+with all other transitions empty. Note that on input $0$ from $q_0$ the NFA may either loop at $q_0$ or move to $q_1$.
+
+\subsection*{(a) Language of the NFA in English and set notation.}
+
+Intuitively, the NFA may read any number of $0$'s and $1$'s while staying at $q_0$; at some point, on reading a $0$, it may guess that the next symbol will be the final $1$ and move to $q_1$; then it must read a $1$ and move to the accepting state $q_2$, where it stops (there are no outgoing transitions from $q_2$). Hence an accepting run ends with the two-symbol suffix $01$, and everything before that suffix is arbitrary. Therefore
+\[
+\Lang{N} \;=\; \{\,w01 : w\in\{0,1\}^*\,\}.
+\]
+In English: all strings over $\{0,1\}$ that end in $01$. In set notation: $\Sigma^*01$.
+
+\subsection*{(b) Equivalent regular expression and justification.}
+
+A regular expression is
+\[
+r_N \;=\; (0\cup 1)^*01.
+\]
+\textbf{Justification.} ($\subseteq$) In any accepting run, the last two transitions must be $q_0\xrightarrow{0}q_1\xrightarrow{1}q_2$, since these are the only transitions entering $q_1$ and the only transition entering $q_2$; the portion of the input read before reaching $q_1$ is an arbitrary string over $\{0,1\}$ (read while looping at $q_0$). Hence every accepted word has the form $w01$ with $w\in\Sigma^*$. ($\supseteq$) Conversely, given $w01$, the run that loops at $q_0$ while reading $w$, then takes $q_0\xrightarrow{0}q_1$ on the $0$, and finally $q_1\xrightarrow{1}q_2$ on the last $1$, is accepting. Thus $\Lang{N}=\Lang{(0\cup1)^*01}$.
+
+\subsection*{(c) NFA-to-DFA subset construction.}
+
+We compute the reachable subsets of $\{q_0,q_1,q_2\}$ starting from $\{q_0\}$ (there are no $\varepsilon$-transitions, so the $\varepsilon$-closure is the identity). For a set $S$ and symbol $a$, let $\delta_D(S,a)=\bigcup_{q\in S}\delta(q,a)$.
+
+\begin{itemize}
+\item Start: $S_0=\{q_0\}$.
+\item $\delta_D(\{q_0\},0)=\{q_0,q_1\}=:S_1$.
+\item $\delta_D(\{q_0\},1)=\{q_0\}=S_0$.
+\item $\delta_D(\{q_0,q_1\},0)=\{q_0,q_1\}=S_1$ (from $q_0$: $q_0,q_1$; from $q_1$: nothing).
+\item $\delta_D(\{q_0,q_1\},1)=\{q_0,q_2\}=:S_2$ (from $q_0$: $q_0$; from $q_1$: $q_2$).
+\item $\delta_D(\{q_0,q_2\},0)=\{q_0,q_1\}=S_1$ (from $q_0$: $q_0,q_1$; from $q_2$: nothing).
+\item $\delta_D(\{q_0,q_2\},1)=\{q_0\}=S_0$ (from $q_0$: $q_0$; from $q_2$: nothing).
+\end{itemize}
+
+The reachable subsets are $S_0=\{q_0\}$, $S_1=\{q_0,q_1\}$, and $S_2=\{q_0,q_2\}$. A subset is accepting iff it contains $q_2$, so only $S_2$ is accepting. The complete transition table of the equivalent DFA $D$ is:
+
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{c|cc}
+\toprule
+DFA state & on $0$ & on $1$ \\
+\midrule
+$\to S_0=\{q_0\}$ & $S_1$ & $S_0$ \\
+$S_1=\{q_0,q_1\}$ & $S_1$ & $S_2$ \\
+$*\,S_2=\{q_0,q_2\}$ & $S_1$ & $S_0$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Here $\to$ marks the start state and $*$ marks the accepting state. This DFA has three states and is already minimal for this language (the three states are distinguishable by the suffixes they accept), though minimality is not required.
+
+\subsection*{(d) Classification of $01$, $101$, $010$, and $1101$.}
+
+Using $\Lang{N}=\Sigma^*01$:
+\begin{itemize}
+\item $01\in\Lang{N}$: it ends in $01$ (the prefix $w=\varepsilon$). Accepting run: $q_0\xrightarrow{0}q_1\xrightarrow{1}q_2$.
+\item $101\in\Lang{N}$: it ends in $01$ (prefix $w=1$). Accepting run: $q_0\xrightarrow{1}q_0\xrightarrow{0}q_1\xrightarrow{1}q_2$.
+\item $010\notin\Lang{N}$: it does not end in $01$ (it ends in $10$). In the DFA, the run is $S_0\xrightarrow{0}S_1\xrightarrow{1}S_2\xrightarrow{0}S_1$, which is non-accepting. In the NFA, any run either stays at $q_0$ throughout (ending non-accepting) or moves to $q_1$ on the first $0$ and then has no transition on the next symbol $1$ from $q_1$ (only $1$ is allowed, which would require a following $1$, but the input ends); more carefully, after $q_0\xrightarrow{0}q_1$ the remaining input is $10$, and $q_1$ has no transition on $1$ to any state that can continue, so no accepting run exists.
+\item $1101\in\Lang{N}$: it ends in $01$ (prefix $w=11$). Accepting run: $q_0\xrightarrow{1}q_0\xrightarrow{1}q_0\xrightarrow{0}q_1\xrightarrow{1}q_2$. In the DFA: $S_0\xrightarrow{1}S_0\xrightarrow{1}S_0\xrightarrow{0}S_1\xrightarrow{1}S_2$, accepting.
+\end{itemize}
+
+\textbf{Agreement of the three descriptions.} By part (b), $r_N=(0\cup1)^*01$ describes exactly $\Sigma^*01$, which is exactly the set of words ending in $01$; the NFA accepts precisely those words (part (a)); and the DFA's accepting runs are exactly those that reach $S_2=\{q_0,q_2\}$, which happens exactly after reading a word whose last two symbols are $01$ (since $S_2$ is reached precisely by a $1$-transition from $S_1$, and $S_1$ is the set reached after a $0$ that could serve as the penultimate symbol). Hence all three agree on each of the four words.
+
+\hrule
+\section*{Question 3. Constructing a substring NFA (24 points)}
+
+Let $P=\{w\in\{0,1\}^*: w \text{ contains } 0101 \text{ as a contiguous substring}\}$.
+
+\subsection*{(a) Substring-matching NFA with exactly five states.}
+
+We use the standard construction: state $s_i$ (for $i=0,1,2,3,4$) means that the longest prefix of the pattern $0101$ matched by a suffix of the input read so far has length $i$. State $s_0$ is the start state (no prefix matched, and it is the ``restart'' state), and $s_4$ is the unique accepting state (the full pattern has been matched). We also add self-loops that keep the automaton in the current state whenever the read symbol does not extend the current matched prefix; for the pattern $0101$ the relevant self-loops are as follows.
+
+States and intended meaning:
+\begin{itemize}
+\item $s_0$: no prefix of $0101$ is currently matched (or the last symbol broke any partial match). It has a self-loop on $0$ and on $1$ (reading either symbol keeps us at ``no match''; note that reading $0$ starts a match, and the transition $s_0\xrightarrow{0}s_1$ records this, while the self-loop is the nondeterministic option of ignoring that start).
+\item $s_1$: the suffix read so far is $0$ (prefix ``$0$'' matched). On $1$ we advance to $s_2$ (matched ``$01$''); on $0$ we may stay at $s_1$ (a new $0$ restarts a length-$1$ match).
+\item $s_2$: the suffix matched is $01$. On $0$ we advance to $s_3$ (matched ``$010$''); on $1$ we fall back to $s_0$ (the partial match is broken; reading $1$ matches no prefix of the pattern, so we return to the ``no match'' state; the nondeterministic self-loop at $s_0$ on $1$ handles this).
+\item $s_3$: the suffix matched is $010$. On $1$ we advance to $s_4$ (matched ``$0101$''); on $0$ we fall back to $s_1$ (the suffix $0$ matches the length-$1$ prefix again, since the last symbol is $0$).
+\item $s_4$: the pattern $0101$ has been found. We make $s_4$ absorbing on both $0$ and $1$ (once the substring has occurred, the word is in $P$ regardless of the rest).
+\end{itemize}
+
+Formally, the transition function (nondeterministic; we list all transitions) is:
+\[
+\begin{aligned}
+\delta(s_0,0)&=\{s_0,s_1\}, & \delta(s_0,1)&=\{s_0\},\\
+\delta(s_1,0)&=\{s_1\}, & \delta(s_1,1)&=\{s_2\},\\
+\delta(s_2,0)&=\{s_3\}, & \delta(s_2,1)&=\{s_0\},\\
+\delta(s_3,0)&=\{s_1\}, & \delta(s_3,1)&=\{s_4\},\\
+\delta(s_4,0)&=\{s_4\}, & \delta(s_4,1)&=\{s_4\}.
+\end{aligned}
+\]
+(All unlisted transitions are empty.) The start state is $s_0$ and the accepting state is $s_4$. The five states $s_0,\dots,s_4$ have the purposes described above: $s_i$ tracks that a suffix matching the length-$i$ prefix of $0101$ has been seen, with $s_0$ also serving as the restart state and $s_4$ as the absorbing accept state.
+
+\begin{center}
+\begin{tikzpicture}[->,>=Stealth,shorten >=1pt,auto,node distance=2.4cm,semithick]
+  \tikzstyle{every state}=[fill=white,draw=black,text=black,minimum size=1.1cm]
+  \node[state,initial] (s0) {$s_0$};
+  \node[state] (s1) [right=of s0] {$s_1$};
+  \node[state] (s2) [right=of s1] {$s_2$};
+  \node[state] (s3) [right=of s2] {$s_3$};
+  \node[state,accepting] (s4) [right=of s3] {$s_4$};
+  \path
+    (s0) edge[loop above] node{0,1} (s0)
+    (s0) edge[bend left] node{0} (s1)
+    (s1) edge[loop above] node{0} (s1)
+    (s1) edge node{1} (s2)
+    (s2) edge node{0} (s3)
+    (s2) edge[bend left=55] node[below]{1} (s0)
+    (s3) edge node{1} (s4)
+    (s3) edge[bend left=55] node[below]{0} (s1)
+    (s4) edge[loop above] node{0,1} (s4);
+\end{tikzpicture}
+\end{center}
+
+\subsection*{(b) Equivalent regular expression and justification.}
+
+A regular expression for $P$ is
+\[
+r_P \;=\; (0\cup 1)^*\,0101\,(0\cup 1)^*.
+\]
+\textbf{Justification.} A word contains $0101$ as a contiguous substring iff it can be written as $x\,0101\,y$ for some $x,y\in\Sigma^*$; the expression $(0\cup1)^*$ generates $x$, the literal $0101$ generates the required substring, and $(0\cup1)^*$ generates $y$. Hence $\Lang{r_P}=P$.
+
+\textbf{Agreement with the NFA.} In the NFA, $s_0$ with its self-loops generates an arbitrary prefix $x$; the chain $s_0\xrightarrow{0}s_1\xrightarrow{1}s_2\xrightarrow{0}s_3\xrightarrow{1}s_4$ reads exactly the pattern $0101$ (possibly using the fallback transitions $s_3\xrightarrow{0}s_1$ and $s_2\xrightarrow{1}s_0$ to keep matching correctly after false starts, which is why the NFA is robust to overlaps); and the absorbing loop at $s_4$ generates the arbitrary suffix $y$. Thus the NFA accepts exactly $\Lang{r_P}$.
+
+\subsection*{(c) Membership decisions.}
+
+\begin{itemize}
+\item $0101\in P$: it is exactly the pattern ($x=y=\varepsilon$). NFA run: $s_0\xrightarrow{0}s_1\xrightarrow{1}s_2\xrightarrow{0}s_3\xrightarrow{1}s_4$, accepting. Regex: $x=\varepsilon$, pattern $0101$, $y=\varepsilon$.
+\item $10101\in P$: it contains $0101$ starting at position $2$ ($1\,\mathbf{0101}$); $x=1$, $y=\varepsilon$. NFA run: $s_0\xrightarrow{1}s_0\xrightarrow{0}s_1\xrightarrow{1}s_2\xrightarrow{0}s_3\xrightarrow{1}s_4$, accepting.
+\item $01010\in P$: it contains $0101$ as its first four symbols ($\mathbf{0101}\,0$); $x=\varepsilon$, $y=0$. NFA run: $s_0\xrightarrow{0}s_1\xrightarrow{1}s_2\xrightarrow{0}s_3\xrightarrow{1}s_4\xrightarrow{0}s_4$, accepting.
+\item $0100\notin P$: its substrings of length $4$ are $0100$ only (it has length $4$), which is not $0101$; equivalently, it does not contain the contiguous block $0101$. In the NFA, the only run that matches the pattern prefix reaches $s_3$ after reading $010$; the next symbol is $0$, which forces $s_3\xrightarrow{0}s_1$ (fallback to a length-$1$ match), and the input ends at $s_1$, which is non-accepting; no other run reaches $s_4$. In the regex, no split $x\,0101\,y$ of $0100$ exists (the literal $0101$ would have to occupy positions $1$--$4$, but positions $3$--$4$ are $00$, not $01$), so $0100\notin\Lang{r_P}$.
+\end{itemize}
+
+The construction supports these decisions because the state reached after reading a prefix records the longest suffix of that prefix which is a prefix of $0101$; the word is accepted exactly when some run reaches $s_4$, i.e.\ exactly when the pattern has occurred contiguously.
+
+\hrule
+\section*{Question 4. Checking a proposed answer (14 points)}
+
+The proposed expression is $r=(0\cup 1)^*0101$.
+
+\subsection*{(a) Language actually described by $r$.}
+
+\[
+\Lang{r} \;=\; \{\,w\,0101 : w\in\{0,1\}^*\,\},
+\]
+i.e.\ the set of all strings over $\{0,1\}$ that \emph{end} with the suffix $0101$ (equivalently, all strings whose last four symbols are $0101$). This is \emph{not} the same as the set of strings \emph{containing} $0101$ as a contiguous substring: $\Lang{r}$ requires the occurrence to be at the very end.
+
+\subsection*{(b) The claim is false; shortest counterexample and corrected expression.}
+
+The claim ``$r$ recognizes all strings containing the substring $0101$'' is false.
+
+\textbf{Shortest counterexample.} The string $01010$ contains $0101$ (as its first four symbols) and hence belongs to $P$, but it does not end in $0101$ (it ends in $1010$), so $01010\notin\Lang{r}$. Its length is $5$. No shorter string can be a counterexample: any word of length $<4$ cannot contain $0101$ at all, and the only word of length $4$ containing $0101$ is $0101$ itself, which does belong to $\Lang{r}$. Hence $01010$ is a shortest counterexample. (Another shortest counterexample is $01011$, of length $5$.)
+
+\textbf{Corrected expression.} The correct expression, as in Question 3(b), is
+\[
+r' \;=\; (0\cup 1)^*\,0101\,(0\cup 1)^*.
+\]
+Indeed, $\Lang{r'}=\{x\,0101\,y:x,y\in\Sigma^*\}=P$.
+
+\subsection*{(c) Reconciliation with the NFA and membership decisions of Question 3.}
+
+The NFA of Question 3 has the absorbing accepting state $s_4$ with self-loops on $0$ and $1$; this explicitly allows arbitrary symbols \emph{after} the occurrence of $0101$, which is exactly the $(0\cup1)^*$ suffix in $r'$ and is missing from the proposed $r$. Consequently, the NFA accepts $01010$ (it reaches $s_4$ after reading $0101$ and then loops at $s_4$ on the final $0$), while $r$ rejects it (its last four symbols are $1010$, not $0101$). More generally, the NFA's language is $\Sigma^*0101\Sigma^*$, whereas $\Lang{r}=\Sigma^*0101$; they differ precisely on words in which $0101$ occurs but not as the final four symbols. Thus the NFA and the corrected expression $r'$ agree with the membership decisions of Question 3(c), and the proposed $r$ is strictly too small.
+
+\hrule
+\section*{Question 5. A nonregular language (20 points)}
+
+Let $H=\{0^n1^n2^n:n\ge 0\}$ over $\{0,1,2\}$. We prove $H$ is not regular using the pumping lemma.
+
+\begin{claim}
+$H$ is not regular.
+\end{claim}
+
+\begin{proof}
+Suppose, for contradiction, that $H$ is regular. Let $p$ be the pumping length guaranteed by the pumping lemma. Choose
+\[
+s \;=\; 0^p\,1^p\,2^p \;\in\; H,
+\]
+so $|s|=3p\ge p$ (for $p\ge 1$; if $p=0$ the lemma is vacuous, so assume $p\ge1$). By the pumping lemma, $s$ admits a decomposition $s=xyz$ satisfying:
+\begin{enumerate}[label=(\roman*)]
+\item $|xy|\le p$,
+\item $|y|\ge 1$,
+\item $xy^{i}z\in H$ for every $i\ge 0$.
+\end{enumerate}
+
+We must show that \emph{every} decomposition satisfying (i)--(ii) leads to a contradiction, i.e.\ violates (iii) for some $i$.
+
+Since $|xy|\le p$ and $s$ begins with $p$ zeros, the block $xy$ lies entirely within the initial run $0^p$ of $s$. (Formally, $xy$ is a prefix of $s$ of length at most $p$, and the first $p$ symbols of $s$ are all $0$; hence every symbol of $xy$, and in particular every symbol of $y$, is $0$.) Write $y=0^t$ with $t\ge 1$ by (ii). Then $x=0^{p-t-j}$ for some $j\ge0$ determined by the split, and
+\[
+s \;=\; x\,y\,z \;=\; 0^{p-t-j}\,0^{t}\,1^p2^p,
+\]
+so that $z=0^{j}1^p2^p$ with $j\ge 0$ and $p-t-j\ge 0$. In particular, the decomposition is completely described by the integers $t\ge 1$ and $j\ge 0$ with $t+j\le p$.
+
+Now apply (iii) with $i=0$ (the case $i=2$ works equally well). We obtain
+\[
+xy^{0}z \;=\; xz \;=\; 0^{p-t-j}\,0^{j}\,1^{p}2^{p} \;=\; 0^{\,p-t}\,1^{p}\,2^{p}.
+\]
+This word belongs to $H$ by (iii). But a word in $H$ has the form $0^n1^n2^n$ for a single $n\ge 0$, so the number of $0$'s, the number of $1$'s, and the number of $2$'s must all be equal. In $0^{p-t}1^p2^p$ the number of $0$'s is $p-t$, the number of $1$'s is $p$, and the number of $2$'s is $p$. Since $t\ge 1$, we have $p-t\neq p$. Hence $0^{p-t}1^p2^p\notin H$, contradicting (iii).
+
+Alternatively, using $i=2$, we get $xy^2z=0^{p+t}1^p2^p$, whose numbers of $0$'s ($p+t$), $1$'s ($p$), and $2$'s ($p$) are not all equal, so $xy^2z\notin H$, again contradicting (iii).
+
+In every permitted decomposition (every choice of $t\ge 1$ and $j\ge 0$ with $t+j\le p$), the pumped word fails to be in $H$. This contradicts the pumping lemma. Therefore $H$ is not regular.
+\end{proof}
+
+\noindent\textbf{Remark.} The argument covers every permitted decomposition because the condition $|xy|\le p$ forces $y$ to consist solely of $0$'s, and any nonempty such $y$ changes the number of $0$'s while leaving the numbers of $1$'s and $2$'s fixed, destroying the required equality $n=n=n$. This is the essential obstruction that makes $H$ nonregular.
+
+\end{document}

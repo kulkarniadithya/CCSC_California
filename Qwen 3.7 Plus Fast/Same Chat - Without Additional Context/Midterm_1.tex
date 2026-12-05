@@ -1,0 +1,410 @@
+\documentclass[12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{automata, positioning, arrows.meta}
+
+\geometry{margin=1in}
+
+\title{Theory of Computation Midterm I \\ Solutions}
+\author{}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\section*{Question 1: Classifying languages (16 points)}
+
+Let $K=\{0^n1^n: n \geq 0\}$ and $R=\{0^m1^n: m, n \geq 0\}$ over $\Sigma = \{0, 1\}$.
+
+\subsection*{(a) Every finite language over a finite alphabet is regular.}
+
+\textbf{Answer: True.}
+
+\textbf{Justification:}
+Let $L$ be a finite language over a finite alphabet $\Sigma$. Then $L = \{w_1, w_2, \dots, w_k\}$ for some finite $k$, where each $w_i \in \Sigma^*$. 
+Each singleton language $\{w_i\}$ is regular because it can be described by the regular expression corresponding to the string $w_i$ itself (concatenation of symbols). 
+Since the class of regular languages is closed under finite union, $L = \{w_1\} \cup \{w_2\} \cup \dots \cup \{w_k\}$ is regular. 
+Alternatively, one can construct a DFA with a path for each word in $L$ leading to an accepting state, with all other transitions leading to a dead state.
+
+\subsection*{(b) K is regular. Include a valid argument supporting your decision.}
+
+\textbf{Answer: False.}
+
+\textbf{Justification:}
+The language $K = \{0^n1^n : n \geq 0\}$ is not regular. We can prove this using the Pumping Lemma for regular languages.
+Assume for contradiction that $K$ is regular. Let $p$ be the pumping length. Consider the string $s = 0^p 1^p \in K$. Note that $|s| = 2p \geq p$.
+According to the Pumping Lemma, $s$ can be decomposed into $xyz$ such that:
+\begin{enumerate}
+    \item $|xy| \leq p$
+    \item $|y| > 0$
+    \item $xy^iz \in K$ for all $i \geq 0$
+\end{enumerate}
+Since $|xy| \leq p$ and $s$ starts with $p$ zeros, both $x$ and $y$ consist entirely of zeros. Let $y = 0^k$ for some $k > 0$.
+Consider $i=2$. Then $xy^2z = 0^{p+k}1^p$. Since $k > 0$, the number of zeros ($p+k$) is strictly greater than the number of ones ($p$). Thus, $xy^2z \notin K$.
+This contradicts the Pumping Lemma. Therefore, $K$ is not regular.
+
+\subsection*{(c) R is regular. If true, give a regular expression and decide whether 001 and 010 belong to R.}
+
+\textbf{Answer: True.}
+
+\textbf{Regular Expression:}
+The language $R = \{0^m 1^n : m, n \geq 0\}$ consists of any number of 0s followed by any number of 1s.
+The regular expression is:
+\[ r = 0^* 1^* \]
+
+\textbf{Membership Decisions:}
+\begin{itemize}
+    \item \textbf{001}: This string has two 0s followed by one 1. It matches the pattern $0^m 1^n$ with $m=2, n=1$. Thus, \textbf{001 $\in$ R}.
+    \item \textbf{010}: This string has a 0, then a 1, then a 0. The definition of $R$ requires all 0s to precede all 1s. Once a 1 appears, no more 0s can follow. Since 010 has a 0 after a 1, \textbf{010 $\notin$ R}.
+\end{itemize}
+
+\subsection*{(d) For all $u, v \in \{a, b\}^*$, $uv = vu$ implies $u = v$.}
+
+\textbf{Answer: False.}
+
+\textbf{Justification:}
+We need to find a counterexample where $uv = vu$ but $u \neq v$.
+Let $u = ab$ and $v = abab$.
+Then $uv = ababab$ and $vu = ababab$. So $uv = vu$.
+However, $u \neq v$ since $|u| = 2$ and $|v| = 4$.
+
+Another simpler counterexample: Let $u = a$ and $v = aa$.
+$uv = aaa$ and $vu = aaa$. So $uv=vu$, but $u \neq v$.
+
+Even simpler: Let $u = \epsilon$ (empty string) and $v = a$.
+$uv = a$ and $vu = a$. So $uv=vu$, but $u \neq v$.
+
+The statement holds only if $u$ and $v$ are powers of the same primitive string and have specific length relationships, but generally $uv=vu$ does not imply $u=v$.
+
+\newpage
+
+\section*{Question 2: One NFA, several equivalent descriptions (26 points)}
+
+Consider the NFA $N$ over $\Sigma=\{0, 1\}$ with states $Q=\{q_0, q_1, q_2\}$, start state $q_0$, and accepting state $F=\{q_2\}$.
+Transitions:
+\begin{itemize}
+    \item $\delta(q_0, 0) = \{q_0, q_1\}$
+    \item $\delta(q_0, 1) = \{q_0\}$
+    \item $\delta(q_1, 0) = \emptyset$
+    \item $\delta(q_1, 1) = \{q_2\}$
+    \item $\delta(q_2, 0) = \emptyset$
+    \item $\delta(q_2, 1) = \emptyset$
+\end{itemize}
+(Note: Based on the diagram description: $q_0 \xrightarrow{0,1} q_0$ is likely intended as separate loops or transitions. Let's re-read the diagram description carefully.
+"q0 start q1 q2 ... 0,1 ... 0 ... 1".
+Usually, this notation implies:
+$q_0 \xrightarrow{0} q_0$, $q_0 \xrightarrow{1} q_0$? Or $q_0 \xrightarrow{0} q_1$?
+Let's look at the arrows.
+Arrow from $q_0$ to $q_0$ labeled "0, 1"? No, usually self-loops are explicit.
+Let's assume standard interpretation of such linear diagrams:
+$q_0 \xrightarrow{0} q_0$ (self loop)? Or $q_0 \xrightarrow{0} q_1$?
+The text says: "q0 start q1 q2" arranged horizontally.
+Labels below/above arrows:
+Between $q_0$ and $q_1$: Label "0". So $\delta(q_0, 0)$ includes $q_1$.
+Between $q_1$ and $q_2$: Label "1". So $\delta(q_1, 1)$ includes $q_2$.
+Above $q_0$: Label "0, 1". This usually indicates a self-loop on $q_0$ for both 0 and 1.
+So:
+$\delta(q_0, 0) = \{q_0, q_1\}$
+$\delta(q_0, 1) = \{q_0\}$
+$\delta(q_1, 1) = \{q_2\}$
+All other transitions are $\emptyset$.
+
+\subsection*{(a) Describe the language recognized by the NFA in English and set notation.}
+
+To reach the accepting state $q_2$, the NFA must transition $q_0 \to q_1 \to q_2$.
+The transition $q_0 \to q_1$ happens on input `0`.
+The transition $q_1 \to q_2$ happens on input `1`.
+Before taking the transition to $q_1$, the NFA can stay in $q_0$ by reading any sequence of `0`s and `1`s (due to the self-loop on $q_0$).
+Once in $q_1$, it must read a `1` to go to $q_2$.
+Once in $q_2$, there are no outgoing transitions, so the string must end immediately after reaching $q_2$.
+Therefore, the string must end with the substring `01`. The prefix can be any string in $\{0,1\}^*$.
+
+\textbf{English:} The set of all binary strings that end with the substring `01`.
+
+\textbf{Set Notation:}
+\[ L(N) = \{ w \in \{0, 1\}^* : w = x01 \text{ for some } x \in \{0, 1\}^* \} \]
+Or equivalently:
+\[ L(N) = \{0, 1\}^* 01 \]
+
+\subsection*{(b) Give an equivalent regular expression and justify it.}
+
+\textbf{Regular Expression:}
+\[ r = (0 \cup 1)^* 01 \]
+
+\textbf{Justification:}
+The term $(0 \cup 1)^*$ generates any arbitrary prefix string $x \in \{0, 1\}^*$.
+The suffix $01$ ensures that the string ends with exactly these two symbols.
+This matches the path $q_0 \xrightarrow{*} q_0 \xrightarrow{0} q_1 \xrightarrow{1} q_2$ in the NFA, where the loop at $q_0$ consumes the prefix, the transition on `0` moves to $q_1$, and the transition on `1` moves to the accepting state $q_2$.
+
+\subsection*{(c) Use the NFA-to-DFA subset-construction procedure to obtain an equivalent DFA.}
+
+Let $D = (Q_D, \Sigma, \delta_D, q_{start}, F_D)$.
+$Q_D \subseteq \mathcal{P}(\{q_0, q_1, q_2\})$.
+Start state: $E(\{q_0\}) = \{q_0\}$. Let's call this state $A$.
+
+\textbf{Step 1: Start State A = $\{q_0\}$}
+\begin{itemize}
+    \item $\delta_D(A, 0) = E(\delta(q_0, 0)) = E(\{q_0, q_1\}) = \{q_0, q_1\}$. Let's call this state $B$.
+    \item $\delta_D(A, 1) = E(\delta(q_0, 1)) = E(\{q_0\}) = \{q_0\} = A$.
+\end{itemize}
+
+\textbf{Step 2: State B = $\{q_0, q_1\}$}
+\begin{itemize}
+    \item $\delta_D(B, 0) = E(\delta(q_0, 0) \cup \delta(q_1, 0)) = E(\{q_0, q_1\} \cup \emptyset) = \{q_0, q_1\} = B$.
+    \item $\delta_D(B, 1) = E(\delta(q_0, 1) \cup \delta(q_1, 1)) = E(\{q_0\} \cup \{q_2\}) = \{q_0, q_2\}$. Let's call this state $C$.
+\end{itemize}
+
+\textbf{Step 3: State C = $\{q_0, q_2\}$}
+Note: $q_2$ is an accepting state in NFA, so any subset containing $q_2$ is accepting in DFA.
+\begin{itemize}
+    \item $\delta_D(C, 0) = E(\delta(q_0, 0) \cup \delta(q_2, 0)) = E(\{q_0, q_1\} \cup \emptyset) = \{q_0, q_1\} = B$.
+    \item $\delta_D(C, 1) = E(\delta(q_0, 1) \cup \delta(q_2, 1)) = E(\{q_0\} \cup \emptyset) = \{q_0\} = A$.
+\end{itemize}
+
+No new states are generated. The reachable states are $A=\{q_0\}$, $B=\{q_0, q_1\}$, $C=\{q_0, q_2\}$.
+Accepting states $F_D = \{ C \}$ because $C$ contains $q_2$.
+
+\textbf{Transition Table:}
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|}
+\hline
+State & Subset & Input 0 & Input 1 \\
+\hline
+$\rightarrow A$ & $\{q_0\}$ & $B$ & $A$ \\
+\hline
+$B$ & $\{q_0, q_1\}$ & $B$ & $C$ \\
+\hline
+$* C$ & $\{q_0, q_2\}$ & $B$ & $A$ \\
+\hline
+\end{tabular}
+\end{center}
+
+Start State: $A$
+Accepting States: $\{C\}$
+
+\subsection*{(d) Classify 01, 101, 010, and 1101. Explain why the NFA, DFA, and regular expression agree with each decision.}
+
+\textbf{1. String: 01}
+\begin{itemize}
+    \item \textbf{Regex:} Matches $(0 \cup 1)^* 01$ with prefix $\epsilon$. \textbf{Accept}.
+    \item \textbf{NFA Trace:} $q_0 \xrightarrow{0} q_1 \xrightarrow{1} q_2$ (Accept). Also $q_0 \xrightarrow{0} q_0 \xrightarrow{1} q_0$ (Reject). Since one path accepts, \textbf{Accept}.
+    \item \textbf{DFA Trace:} $A \xrightarrow{0} B \xrightarrow{1} C$. $C$ is accepting. \textbf{Accept}.
+\end{itemize}
+
+\textbf{2. String: 101}
+\begin{itemize}
+    \item \textbf{Regex:} Matches $(0 \cup 1)^* 01$ with prefix `1`. \textbf{Accept}.
+    \item \textbf{NFA Trace:} $q_0 \xrightarrow{1} q_0 \xrightarrow{0} q_1 \xrightarrow{1} q_2$ (Accept). \textbf{Accept}.
+    \item \textbf{DFA Trace:} $A \xrightarrow{1} A \xrightarrow{0} B \xrightarrow{1} C$. $C$ is accepting. \textbf{Accept}.
+\end{itemize}
+
+\textbf{3. String: 010}
+\begin{itemize}
+    \item \textbf{Regex:} Does not end in `01`. \textbf{Reject}.
+    \item \textbf{NFA Trace:} Must end in $q_2$. Path to $q_2$ requires last two inputs to be `01`. Here last input is `0`. No transition from $q_2$ on `0`. Any path ending in `0` stays in $q_0$ or goes to $q_1$ (if prev was 0). If it goes $q_0 \xrightarrow{0} q_1$, next is `1` $\to q_2$, next is `0` $\to$ dead. If it stays in $q_0$, it's not accepting. \textbf{Reject}.
+    \item \textbf{DFA Trace:} $A \xrightarrow{0} B \xrightarrow{1} C \xrightarrow{0} B$. $B$ is not accepting. \textbf{Reject}.
+\end{itemize}
+
+\textbf{4. String: 1101}
+\begin{itemize}
+    \item \textbf{Regex:} Matches $(0 \cup 1)^* 01$ with prefix `11`. \textbf{Accept}.
+    \item \textbf{NFA Trace:} $q_0 \xrightarrow{1} q_0 \xrightarrow{1} q_0 \xrightarrow{0} q_1 \xrightarrow{1} q_2$. \textbf{Accept}.
+    \item \textbf{DFA Trace:} $A \xrightarrow{1} A \xrightarrow{1} A \xrightarrow{0} B \xrightarrow{1} C$. $C$ is accepting. \textbf{Accept}.
+\end{itemize}
+
+\newpage
+
+\section*{Question 3: Constructing a substring NFA (24 points)}
+
+Let $P=\{w \in \{0, 1\}^*: w \text{ contains } 0101 \text{ as a contiguous substring}\}$.
+
+\subsection*{(a) Construct an NFA with exactly five states recognizing P.}
+
+We construct an NFA that "searches" for the pattern `0101`.
+States: $q_0, q_1, q_2, q_3, q_4$.
+$q_0$: Start state. No part of the pattern matched yet.
+$q_1$: Matched `0`.
+$q_2$: Matched `01`.
+$q_3$: Matched `010`.
+$q_4$: Matched `0101` (Accepting state).
+
+Transitions:
+\begin{itemize}
+    \item From $q_0$:
+        \begin{itemize}
+            \item On `0`: Can start matching pattern $\to q_1$. Can also stay in $q_0$ (if this `0` is not the start of the specific instance we track, or just noise). Actually, standard construction for "contains substring" allows skipping characters. So $\delta(q_0, 0) = \{q_0, q_1\}$ and $\delta(q_0, 1) = \{q_0\}$.
+        \end{itemize}
+    \item From $q_1$ (matched `0`):
+        \begin{itemize}
+            \item On `1`: Continue match $\to q_2$. $\delta(q_1, 1) = \{q_2\}$.
+            \item On `0`: The current `0` could be the start of a new pattern. So go to $q_1$. Also, the previous match failed. Do we go back to $q_0$? In the standard "glued" construction for simple substrings without overlap complications like KMP, we often just reset or restart. However, for `0101`, if we have `00`, the second `0` starts a new potential match. So $\delta(q_1, 0) = \{q_1\}$? Or $\{q_0, q_1\}$? 
+            Let's stick to the robust construction: At any point, we can "restart" looking for the pattern from the beginning ($q_0$) or continue if the current character helps.
+            
+            Let's refine the transitions to ensure correctness for all overlaps.
+            Pattern: 0 1 0 1
+            
+            State $q_0$: Initial.
+            $\delta(q_0, 0) = \{q_0, q_1\}$
+            $\delta(q_0, 1) = \{q_0\}$
+            
+            State $q_1$ (saw `0`):
+            $\delta(q_1, 1) = \{q_2\}$
+            $\delta(q_1, 0) = \{q_1\}$ ? If we see `00`, the second `0` is a start of `0...`. So yes, stay in $q_1$ effectively restarting the count of initial zeros? No, $q_1$ means "just saw a 0 that is candidate for first char". If we see another 0, the new 0 is the candidate. So $\delta(q_1, 0) = \{q_1\}$ is correct for restarting. Does it need to go to $q_0$? $q_0$ is "haven't started". $q_1$ is "started". Since $q_1 \subset$ logic of "looking for 0", staying in $q_1$ covers it. But technically, the NFA guesses. So $\delta(q_1, 0) = \{q_1\}$ works.
+            
+            State $q_2$ (saw `01`):
+            $\delta(q_2, 0) = \{q_3\}$
+            $\delta(q_2, 1) = ?$ If we see `011`, the match breaks. Can `1` start anything? No. Can it be part of a new start? No. So we go back to searching. $\delta(q_2, 1) = \{q_0\}$? Or just die? If we die, we miss cases like `010101`. Wait, if we are in $q_2$ (`01`) and see `1`, we have `011`. The suffix `1` doesn't start `0`. So we go to $q_0$. But wait, non-determinism allows us to have stayed in $q_0$ earlier. 
+            To be safe and simple:
+            $\delta(q_2, 1) = \{q_0\}$ (Restart search).
+            
+            State $q_3$ (saw `010`):
+            $\delta(q_3, 1) = \{q_4\}$
+            $\delta(q_3, 0) = ?$ We have `0100`. The suffix `0` can start a new pattern. So $\delta(q_3, 0) = \{q_1\}$. Also, does `00` allow restarting? Yes.
+            
+            State $q_4$ (saw `0101`): Accepting.
+            $\delta(q_4, 0) = \{q_4\}$
+            $\delta(q_4, 1) = \{q_4\}$
+            (Once found, stay accepting).
+
+            Let's verify this NFA.
+            States: $q_0, q_1, q_2, q_3, q_4$.
+            Start: $q_0$. Accept: $q_4$.
+            
+            Transitions:
+            \begin{align*}
+            \delta(q_0, 0) &= \{q_0, q_1\} \\
+            \delta(q_0, 1) &= \{q_0\} \\
+            \delta(q_1, 0) &= \{q_1\} \\
+            \delta(q_1, 1) &= \{q_2\} \\
+            \delta(q_2, 0) &= \{q_3\} \\
+            \delta(q_2, 1) &= \{q_0\} \\
+            \delta(q_3, 0) &= \{q_1\} \\
+            \delta(q_3, 1) &= \{q_4\} \\
+            \delta(q_4, 0) &= \{q_4\} \\
+            \delta(q_4, 1) &= \{q_4\}
+            \end{align*}
+            
+            \textbf{Purpose of each state:}
+            \begin{itemize}
+                \item $q_0$: Searching for the start of `0101`.
+                \item $q_1$: Have seen `0` (potential start).
+                \item $q_2$: Have seen `01`.
+                \item $q_3$: Have seen `010`.
+                \item $q_4$: Have seen `0101` (Pattern found).
+            \end{itemize}
+
+\subsection*{(b) Give an equivalent regular expression and justify it against the NFA.}
+
+The language is "any string containing 0101".
+This can be described as: Any prefix, followed by `0101`, followed by any suffix.
+\[ r = (0 \cup 1)^* 0101 (0 \cup 1)^* \]
+
+\textbf{Justification:}
+The NFA nondeterministically guesses when the substring `0101` begins.
+- The transitions from $q_0$ on $0,1$ allowing self-loops correspond to the first $(0 \cup 1)^*$, consuming the prefix.
+- The transition $q_0 \xrightarrow{0} q_1$ initiates the match.
+- The path $q_1 \xrightarrow{1} q_2 \xrightarrow{0} q_3 \xrightarrow{1} q_4$ matches the literal string `0101`.
+- The self-loops on $q_4$ correspond to the final $(0 \cup 1)^*$, consuming the suffix.
+- The "reset" transitions (e.g., $q_2 \xrightarrow{1} q_0$) handle cases where a partial match fails, allowing the NFA to restart searching, which is covered by the nondeterministic choice of when to start the match in the regex formulation (the first star covers all failed attempts).
+
+\subsection*{(c) Decide membership for 0101, 10101, 01010, and 0100.}
+
+\begin{itemize}
+    \item \textbf{0101}: Contains `0101`. \textbf{Member}.
+        \textit{Trace:} $q_0 \xrightarrow{0} q_1 \xrightarrow{1} q_2 \xrightarrow{0} q_3 \xrightarrow{1} q_4$ (Accept).
+    \item \textbf{10101}: Contains `0101` (at indices 1-4). \textbf{Member}.
+        \textit{Trace:} $q_0 \xrightarrow{1} q_0 \xrightarrow{0} q_1 \xrightarrow{1} q_2 \xrightarrow{0} q_3 \xrightarrow{1} q_4$ (Accept).
+    \item \textbf{01010}: Contains `0101` (at indices 0-3). \textbf{Member}.
+        \textit{Trace:} $q_0 \xrightarrow{0} q_1 \xrightarrow{1} q_2 \xrightarrow{0} q_3 \xrightarrow{1} q_4 \xrightarrow{0} q_4$ (Accept).
+    \item \textbf{0100}: Does not contain `0101`. \textbf{Not a Member}.
+        \textit{Trace:} Any path attempting to match `0101` will fail.
+        Path 1: $q_0 \xrightarrow{0} q_1 \xrightarrow{1} q_2 \xrightarrow{0} q_3 \xrightarrow{0} q_1$. Ends in $q_1$ (Reject).
+        Path 2: $q_0 \xrightarrow{0} q_0 \dots$ eventually dies or ends in non-accepting state.
+        No path reaches $q_4$.
+\end{itemize}
+
+\newpage
+
+\section*{Question 4: Checking a proposed answer (14 points)}
+
+Proposed solution: $r = (0 \cup 1)^* 0101$. Claim: $r$ recognizes all strings containing substring `0101`.
+
+\subsection*{(a) Identify the language actually described by r.}
+
+The regular expression $r = (0 \cup 1)^* 0101$ describes the set of all strings that \textbf{end} with the substring `0101`.
+\[ L(r) = \{ w \in \{0, 1\}^* : w = x0101 \text{ for some } x \in \{0, 1\}^* \} \]
+
+\subsection*{(b) If the claim is false, provide a shortest-length counterexample and a corrected expression.}
+
+The claim is \textbf{False}. The language $P$ includes strings that contain `0101` anywhere, not just at the end.
+
+\textbf{Counterexample:}
+Consider the string $w = 01010$.
+- $w$ contains `0101` as a substring (positions 0-3). So $w \in P$.
+- However, $w$ ends with `0`, not `0101`. So $w \notin L(r)$.
+Length of $w$ is 5. Is there a shorter one?
+Strings in $P$ must have length at least 4.
+Length 4: `0101`. Ends with `0101`. In $L(r)$.
+Length 5: `01010` (not in $L(r)$), `01011` (not in $L(r)$), `10101` (ends in `0101`, in $L(r)$), `00101` (ends in `0101`, in $L(r)$).
+So `01010` and `01011` are shortest counterexamples (length 5).
+
+\textbf{Corrected Expression:}
+To accept strings containing `0101` anywhere, we must allow any suffix after the pattern.
+\[ r_{correct} = (0 \cup 1)^* 0101 (0 \cup 1)^* \]
+
+\subsection*{(c) Reconcile your conclusion with the NFA and membership decisions in Question 3.}
+
+In Question 3(c), we determined that `01010` is in $P$.
+The NFA constructed in Question 3 accepts `01010` because it reaches state $q_4$ (having matched `0101`) and then transitions on `0` to stay in $q_4$ (via $\delta(q_4, 0)=\{q_4\}$).
+The proposed regex $r = (0 \cup 1)^* 0101$ would reject `01010` because it requires the string to end immediately after `0101`.
+The corrected regex $(0 \cup 1)^* 0101 (0 \cup 1)^*$ accepts `01010` by matching the prefix $\epsilon$, the pattern `0101`, and the suffix `0`.
+This confirms that the NFA from Q3 recognizes the correct language $P$, while the proposed regex in Q4 was insufficient.
+
+\newpage
+
+\section*{Question 5: A nonregular language (20 points)}
+
+Let $H=\{0^n1^n2^n: n \geq 0\}$ over $\Sigma=\{0, 1, 2\}$. Prove that $H$ is not regular using the pumping lemma.
+
+\textbf{Proof:}
+
+1. \textbf{Assume} for the sake of contradiction that $H$ is regular.
+2. Then, by the Pumping Lemma for regular languages, there exists a pumping length $p \geq 1$.
+3. Choose the string $s = 0^p 1^p 2^p$.
+   - Clearly, $s \in H$ (with $n=p$).
+   - The length of $s$ is $3p$, so $|s| \geq p$.
+4. According to the Pumping Lemma, $s$ can be decomposed into $xyz$ such that:
+   \begin{enumerate}
+       \item $|xy| \leq p$
+       \item $|y| > 0$
+       \item $xy^iz \in H$ for all $i \geq 0$
+   \end{enumerate}
+5. \textbf{Analyze the decomposition:}
+   Since $|xy| \leq p$ and $s$ begins with $p$ zeros, the substring $xy$ consists entirely of zeros.
+   Therefore:
+   - $x = 0^a$
+   - $y = 0^b$
+   - $z = 0^{p-a-b} 1^p 2^p$
+   Where $a \geq 0$, $b > 0$ (since $|y|>0$), and $a+b \leq p$.
+   Specifically, $y$ contains only the symbol `0`.
+6. \textbf{Pump the string:}
+   Consider the case $i=2$. The pumped string is $s' = xy^2z$.
+   \[ s' = 0^a (0^b)^2 0^{p-a-b} 1^p 2^p = 0^{a+2b+p-a-b} 1^p 2^p = 0^{p+b} 1^p 2^p \]
+7. \textbf{Check membership in H:}
+   For $s'$ to be in $H$, it must be of the form $0^k 1^k 2^k$ for some $k \geq 0$.
+   In $s'$, the number of zeros is $p+b$, the number of ones is $p$, and the number of twos is $p$.
+   Since $b > 0$, we have $p+b > p$.
+   Thus, the number of zeros is not equal to the number of ones (or twos).
+   Therefore, $s' \notin H$.
+8. \textbf{Contradiction:}
+   The Pumping Lemma states that $xy^iz \in H$ for all $i \geq 0$. We found an $i$ (specifically $i=2$) such that $xy^iz \notin H$.
+   This is a contradiction.
+9. \textbf{Conclusion:}
+   The assumption that $H$ is regular must be false. Therefore, $H$ is not regular.
+
+\end{document}

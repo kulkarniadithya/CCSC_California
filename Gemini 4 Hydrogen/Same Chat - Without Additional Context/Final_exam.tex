@@ -1,0 +1,187 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{tikz}
+\usetikzlibrary{automata,positioning,arrows.meta}
+\usepackage{booktabs}
+\usepackage{enumitem}
+
+\title{Theory of Computation --- Final Examination Solutions\Turing Machines and Decidability}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{Question 1. Claims about Computation (14 points)}
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{True.} A ten-tape Turing machine and a five-tape Turing machine have the same language-recognition power.
+
+\emph{Justification:} Any $k$-tape Turing machine ($k \ge 1$) can be simulated by a single-tape Turing machine (and hence by a $5$-tape Turing machine) by encoding all $k$ tape contents and head positions onto a single track using delimiters (such as $\#$), scanning across the tape to locate the marked head positions, updating symbols, and shifting tape segments if a head moves past a delimiter. Conversely, a $5$-tape Turing machine is already a special case of a $10$-tape Turing machine (simply leaving five tapes unused or on blank symbols). Thus both recognize the exact same class of languages (the Turing-recognizable languages), and equally decide the exact same class of decidable languages.
+
+\item \textbf{True.} The complement of every Turing-decidable language is Turing-decidable.
+
+\emph{Justification:} Let $L \subseteq \Sigma^*$ be a Turing-decidable language, and let $M$ be a decider for $L$ (so $M$ halts on every input $w \in \Sigma^*$, accepting if $w \in L$ and rejecting if $w \notin L$). Construct a Turing machine $\overline{M}$ that runs $M$ on input $w$: if $M$ accepts, $\overline{M}$ rejects; if $M$ rejects, $\overline{M}$ accepts. Because $M$ halts on every input, $\overline{M}$ also halts on every input and accepts $w$ if and only if $w \notin L$, i.e., $w \in \overline{L} = \Sigma^* \setminus L$. Hence $\overline{L}$ is Turing-decidable.
+
+\item \textbf{False.} Not every Turing-decidable language is context-free.
+
+\emph{Justification and Counterexample:} Consider $L = \{a^n b^n c^n : n \ge 0\}$ (or $H = \{0^n 1^n 2^n : n \ge 0\}$). Both are Turing-decidable (as shown in Questions 2 and 3), yet neither is context-free (by the Pumping Lemma for context-free languages, as proven for $H$ in Question 3(b)). Therefore, $\text{CFL} \subsetneq \text{DECIDABLE}$.
+
+\item \textbf{False.} $A_{\text{TM}} = \{\langle M, w \rangle : \text{TM } M \text{ accepts } w\}$ is not decidable (it is Turing-recognizable, but undecidable).
+
+\emph{Justification:} Suppose for contradiction that a Turing machine $H$ decides $A_{\text{TM}}$. Construct a Turing machine $D$ that takes $\langle M \rangle$ as input, runs $H$ on $\langle M, \langle M \rangle \rangle$, and outputs the opposite decision: $D$ \emph{accepts} if $H$ rejects $\langle M, \langle M \rangle \rangle$, and $D$ \emph{rejects} if $H$ accepts $\langle M, \langle M \rangle \rangle$. Evaluating $D$ on its own encoding $\langle D \rangle$ yields a contradiction: $D$ accepts $\langle D \rangle$ if and only if $D$ rejects $\langle D \rangle$. Since $D$ must halt and exist if $H$ does, no such decider $H$ exists; thus $A_{\text{TM}}$ is undecidable.
+\end{enumerate}
+
+\section*{Question 2. A Marking-Based Turing-Machine Decider (32 points)}
+Let $L = \{a^n b^n c^n : n \ge 0\}$ over $\Sigma = \{a, b, c\}$. We construct a deterministic single-tape Turing machine $M_L$ with tape alphabet $\Gamma = \{a, b, c, \dot{a}, \dot{b}, \dot{c}, \sqcup\}$ (where $\dot{a}, \dot{b}, \dot{c}$ denote marked symbols and $\sqcup$ denotes blank).
+
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{Implementation-Level Description of $M_L$:}
+\begin{itemize}
+\item \textbf{Treatment of $\varepsilon$ (empty input):} On input $w$, if the first tape cell is $\sqcup$ (meaning $w = \varepsilon$, i.e., $n = 0$), \emph{accept} immediately.
+
+\item \textbf{Preliminary symbol-order check:} Scan from left to right across the unmarked input to verify that $w$ belongs to $a^* b^* c^*$:
+\begin{enumerate}
+\item Read zero or more $a$'s moving right.
+\item Upon seeing the first $b$, read zero or more $b$'s moving right; if an $a$ appears after a $b$, \emph{reject}.
+\item Upon seeing the first $c$, read zero or more $c$'s moving right; if an $a$ or $b$ appears after a $c$, \emph{reject}.
+\item Once $\sqcup$ is reached, the input is confirmed to be in $a^* b^* c^*$. Return the tape head to the leftmost cell (just past the left end/blank or leftmost non-blank cell).
+\end{enumerate}
+
+\item \textbf{Matching one unmarked $a$, $b$, and $c$ per round:}
+\begin{enumerate}
+\item Scan right from the left end past marked symbols ($\dot{a}, \dot{b}, \dot{c}$) to find the leftmost unmarked $a$.
+\item If no unmarked $a$ exists, go to the \emph{final check for unmatched symbols}.
+\item Otherwise, mark this $a$ as $\dot{a}$. Continue scanning right past any remaining unmarked $a$'s and any $\dot{b}$'s to find the leftmost unmarked $b$. If no unmarked $b$ is found (e.g., $\dot{c}$ or $\sqcup$ is reached first), \emph{reject}. Mark this $b$ as $\dot{b}$.
+\item Continue scanning right past any remaining unmarked $b$'s and any $\dot{c}$'s to find the leftmost unmarked $c$. If no unmarked $c$ is found (e.g., $\sqcup$ is reached first), \emph{reject}. Mark this $c$ as $\dot{c}$.
+\item Move the head all the way back to the leftmost non-blank tape cell and repeat the round.
+\end{enumerate}
+
+\item \textbf{Final check for unmatched symbols:}
+When no unmarked $a$ remains, scan the entire tape from left to right: if any unmarked $b$ or unmarked $c$ is encountered before $\sqcup$, \emph{reject}; if no unmarked $b$ or $c$ remains, \emph{accept}.
+\end{itemize}
+
+\item \textbf{Essential Tape Markings and Results for Sample Inputs:}
+\begin{itemize}
+\item \textbf{Input $abc$ ($n = 1$):}
+\begin{itemize}
+\item Order check passes ($abc \in a^* b^* c^*$).
+\item Round 1: mark leftmost $a \to \dot{a}$, leftmost $b \to \dot{b}$, leftmost $c \to \dot{c}$; tape becomes $\dot{a}\dot{b}\dot{c}\sqcup$. Return to left.
+\item Next round: no unmarked $a$ remains. Final check finds no unmarked $b$ or $c$.
+\item \textbf{Result: Accept.}
+\end{itemize}
+
+\item \textbf{Input $aabbcc$ ($n = 2$):}
+\begin{itemize}
+\item Order check passes ($aabbcc \in a^* b^* c^*$).
+\item Round 1: mark first $a$, first $b$, first $c$; tape becomes $\dot{a}a\dot{b}b\dot{c}c\sqcup$. Return to left.
+\item Round 2: mark remaining $a$, remaining $b$, remaining $c$; tape becomes $\dot{a}\dot{a}\dot{b}\dot{b}\dot{c}\dot{c}\sqcup$. Return to left.
+\item Next round: no unmarked $a$ remains. Final check finds no unmarked $b$ or $c$.
+\item \textbf{Result: Accept.}
+\end{itemize}
+
+\item \textbf{Input $abbcc$ ($1$ $a$, $2$ $b$'s, $2$ $c$'s):}
+\begin{itemize}
+\item Order check passes ($abbcc \in a^* b^* c^*$).
+\item Round 1: mark the single $a$, first $b$, first $c$; tape becomes $\dot{a}\dot{b}b\dot{c}c\sqcup$. Return to left.
+\item Next round: no unmarked $a$ remains. Final check scans tape and encounters unmarked $b$ (and unmarked $c$).
+\item \textbf{Result: Reject.}
+\end{itemize}
+\end{itemize}
+
+\item \textbf{Loop Invariant and Halting Argument:}
+
+\emph{Loop invariant:} After the preliminary order check passes and at the start of each matching round, the tape contains a prefix of $k \ge 0$ matched triples---specifically, the first $k$ occurrences of $a$ are marked $\dot{a}$, the first $k$ occurrences of $b$ are marked $\dot{b}$, and the first $k$ occurrences of $c$ are marked $\dot{c}$---while all remaining symbols in the original block structure $a^r b^s c^t$ ($r, s, t \ge k$) remain unmarked in order.
+
+\emph{Correctness from invariant:} Initially ($k = 0$), zero symbols are marked and the input is in $a^* b^* c^*$. In each round, if an unmarked $a$ is found, a corresponding unmarked $b$ and unmarked $c$ must also exist and be marked to preserve the invariant ($k \mapsto k+1$); if either $b$ or $c$ is missing, the counts do not match and $M_L$ rejects. When no unmarked $a$ remains, $r = k$; $M_L$ accepts if and only if no unmarked $b$ or $c$ remains either, which holds if and only if $s = k$ and $t = k$, i.e., $w = a^k b^k c^k \in L$.
+
+\emph{Why $M_L$ halts on every input:} Let $\vert{}w\vert{} = m$. The preliminary scan takes $O(m)$ steps and either halts (rejecting) or returns to the left. Each matching round either rejects immediately upon a missing $b$ or $c$, or strictly increases the number of marked symbols by $3$ (from $3k$ to $3k+3$) while scanning at most $O(m)$ cells to mark and return left. Because there are only $m$ symbols on the tape, there can be at most $\lfloor m/3 \rfloor + 1$ rounds before either rejecting or entering the single $O(m)$-step final check and halting. Thus $M_L$ always halts.
+\end{enumerate}
+
+\section*{Question 3. Relating Language Classes (24 points)}
+We consider $K = \{0^n 1^n : n \ge 0\}$ and $H = \{0^n 1^n 2^n : n \ge 0\}$ over $\{0, 1, 2\}$.
+
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{Classification of $K = \{0^n 1^n : n \ge 0\}$:}
+\begin{itemize}
+\item \textbf{Not regular:} A DFA has a finite number of states $p$, so on $0^p 1^p$ two prefixes of $0$'s must reach the same state; pumping that segment changes the number of $0$'s without changing the $1$'s, yielding a string outside $K$.
+\item \textbf{Context-free:} Generated by the CFG $G_K$ with start symbol $S$ and productions $S \rightarrow 0S1 \mid \varepsilon$, which matches nested $0$'s and $1$'s symmetrically.
+\item \textbf{Turing-decidable:} Decidable by a Turing machine that scans left-to-right repeatedly crossing off one unmatched $0$ and one unmatched $1$ (returning to the left each time) until no $0$'s or $1$'s remain; it accepts iff all $0$'s and $1$'s are crossed off simultaneously. Every step reduces unmarked symbols or terminates, so it always halts.
+\end{itemize}
+
+\item \textbf{Classification of $H = \{0^n 1^n 2^n : n \ge 0\}$:}
+\begin{itemize}
+\item \textbf{Not regular:} By the same finite-state / pumping argument on $0^p 1^p 2^p$, pumping inside $0^p$ breaks the equality of $0$'s, $1$'s, and $2$'s.
+\item \textbf{Not context-free:} Proof via the Pumping Lemma for context-free languages:
+Suppose for contradiction that $H$ is context-free, with pumping length $p \ge 1$. Choose $w = 0^p 1^p 2^p \in H$, which has length $3p \ge p$. By the CFL pumping lemma, $w = uvxyz$ with $\vert{}vxy\vert{} \le p$, $\vert{}vy\vert{} \ge 1$, and $uv^i x y^i z \in H$ for all $i \ge 0$.
+
+Because $\vert{}vxy\vert{} \le p$, the substring $vxy$ has length at most $p$ and therefore cannot contain symbols from all three blocks $0^p$, $1^p$, and $2^p$ (since the first $1$ is at position $p+1$ and the first $2$ is at position $2p+1$). Thus $vxy$ spans at most two adjacent blocks, meaning at least one of the three symbols $\{0, 1, 2\}$ does not appear anywhere in $vy$.
+
+Now consider $i = 2$ (pumping once more to form $w' = uv^2 x y^2 z$):
+\begin{itemize}
+\item \emph{Case 1 ($2$ does not appear in $vy$):} The number of $2$'s in $w'$ stays $p$, while the total number of $0$'s and $1$'s increases by $\vert{}vy\vert{} \ge 1$, so either $\#_0(w') > p$ or $\#_1(w') > p$. Hence $w' \notin H$.
+\item \emph{Case 2 ($0$ does not appear in $vy$):} The number of $0$'s in $w'$ stays $p$, while $\#_1(w') + \#_2(w')$ increases by $\vert{}vy\vert{} \ge 1$, so either $\#_1(w') > p$ or $\#_2(w') > p$. Hence $w' \notin H$.
+\item \emph{Case 3 ($1$ does not appear in $vy$):} Since $\vert{}vxy\vert{} \le p$, $vxy$ cannot touch both $0^p$ and $2^p$ (which are separated by all $p$ ones). Thus $vy$ contains no $1$'s and at most one of $0$ or $2$, so $\#_1(w') = p$ while either $\#_0(w') > p$ or $\#_2(w') > p$. Hence $w' \notin H$.
+\end{itemize}
+In every permissible decomposition, $uv^2 x y^2 z \notin H$, contradicting the CFL pumping lemma. Thus $H$ is not context-free.
+
+\item \textbf{Turing-decidable:} Decidable by adapting the marking-and-return-to-left procedure of Question 2 to $\{0, 1, 2\}$ (checking $0^* 1^* 2^*$, repeatedly marking one unmarked $0$, one unmarked $1$, and one unmarked $2$, and accepting iff all symbols are marked).
+\end{itemize}
+
+\item \textbf{Symbol Renaming, Relation to $L$, and Decidability vs.\ Context-Freeness:}
+Renaming $0 \mapsto a$, $1 \mapsto b$, and $2 \mapsto c$ maps $H = \{0^n 1^n 2^n : n \ge 0\}$ bijectively onto $L = \{a^n b^n c^n : n \ge 0\}$ from Question 2. Because symbol renaming is a letter-to-letter homomorphism (a regular/rational transduction) under which both decidable and context-free languages are closed, $H$ and $L$ have the exact same membership in every class: both are Turing-decidable and neither is context-free.
+
+This demonstrates that decidability does not imply context-freeness: a Turing machine has unrestricted read/write tape access and can count and compare three independent blocks ($a^n$, $b^n$, $c^n$ or $0^n$, $1^n$, $2^n$), whereas a context-free grammar / pushdown automaton has only a single LIFO stack and can enforce at most two balanced/nested counts across a derivation, failing when three synchronized counts must match.
+\end{enumerate}
+
+\section*{Question 4. Repairing a Flawed Decider (18 points)}
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{Counterexample Showing Incorrectness ($abbcc$):}
+
+Consider input $w = abbcc$, which has one $a$, two $b$'s, and two $c$'s ($abbcc \notin L$).
+\begin{itemize}
+\item The proposed machine confirms $abbcc \in a^* b^* c^*$.
+\item In Round 1, it marks the leftmost unmarked $a$ ($\dot{a}$), leftmost unmarked $b$ ($\dot{b}$), and leftmost unmarked $c$ ($\dot{c}$), returning left with tape $\dot{a}\dot{b}b\dot{c}c$.
+\item In Round 2, there is \emph{no unmarked $a$ remaining}. Following the proposed rule (``Once no unmarked $a$ remains, it accepts immediately''), the machine \textbf{accepts} $abbcc$ without checking whether unmarked $b$'s or $c$'s remain---even though two $b$'s and two $c$'s are still unmarked!
+\end{itemize}
+Thus the proposed machine erroneously accepts $abbcc \notin L$.
+
+\item \textbf{Error Location and Minimal Repair:}
+\begin{itemize}
+\item \textbf{Error location:} The termination condition when no unmarked $a$ remains prematurely accepts instead of checking that no unmarked $b$'s or $c$'s remain.
+\item \textbf{Minimal repair:} Replace ``Once no unmarked $a$ remains, it accepts immediately'' with: \emph{Once no unmarked $a$ remains, scan the tape: if any unmarked $b$ or unmarked $c$ remains, reject; otherwise, accept.}
+\item \textbf{Why it resolves the error:} If the input had more $b$'s or $c$'s than $a$'s (such as $abbcc$, or $abbc$, or $abcc$), the machine runs out of unmarked $a$'s first and the post-loop scan catches the leftover unmarked $b$'s or $c$'s and rejects. Conversely, if there were more $a$'s than $b$'s or $c$'s (such as $aabc$), an earlier round already rejects when searching for a missing unmarked $b$ or $c$.
+\end{itemize}
+
+\item \textbf{Connection to Question 2's Invariant and Halting Argument:}
+
+With this minimal repair, the machine becomes identical to the decider $M_L$ in Question 2. The loop invariant holds: after $k$ rounds, $k$ copies of $a$, $b$, and $c$ are marked; when no unmarked $a$ remains ($k$ equals the initial number of $a$'s), accepting iff no unmarked $b$ or $c$ remains enforces that the counts of $a$'s, $b$'s, and $c$'s are all equal to $k$. The halting argument is unchanged because the final scan over the tape takes at most $O(|w|)$ steps after at most $\lfloor |w|/3 \rfloor + 1$ rounds.
+\end{enumerate}
+
+\section*{Question 5. Recognizing is not Deciding (12 points)}
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{Universal-Simulation Recognizer for $A_{\text{TM}}$:}
+
+Construct a universal Turing machine $U$ that takes $\langle M, w \rangle$ as input (where $M$ is a Turing machine encoding and $w$ is an input string) and simulates $M$ step-by-step on $w$:
+\begin{enumerate}
+\item Check that the input is properly formatted as $\langle M, w \rangle$; if ill-formed, reject.
+\item Maintain an internal representation of $M$'s current state, tape contents (initially $w$ followed by blanks), and tape head position.
+\item At each step, look up the transition prescribed by $M$'s transition function for the current state and scanned tape symbol, update the tape symbol, move the head left or right, and update $M$'s state.
+\item If $M$ enters its accepting state, $U$ \textbf{accepts} $\langle M, w \rangle$.
+\end{enumerate}
+Because $U$ accepts $\langle M, w \rangle$ if and only if $M$ accepts $w$, $U$ recognizes $A_{\text{TM}}$.
+
+\item \textbf{Behavior When $M$ Rejects or Loops Forever:}
+\begin{itemize}
+\item If $M$ enters its rejecting state on $w$, the simulation halts in a rejecting configuration and $U$ \textbf{rejects} (or halts without accepting).
+\item If $M$ runs forever (loops) on $w$, the step-by-step simulation continues indefinitely without ever reaching an accepting configuration, so $U$ \textbf{never halts} (loops forever) on $\langle M, w \rangle$.
+\end{itemize}
+
+\item \textbf{Why $U$ Does Not Decide $A_{\text{TM}}$ and Reconciliation with Question 1(d):}
+
+A \emph{decider} must halt on \emph{every} input (accepting members of the language and rejecting non-members). Because $U$ fails to halt whenever $M$ loops forever on $w$ (even though $\langle M, w \rangle \notin A_{\text{TM}}$), $U$ is only a \emph{recognizer} for $A_{\text{TM}}$, not a decider.
+
+This reconciles directly with Question 1(d): $A_{\text{TM}}$ is Turing-recognizable (via $U$), yet \emph{undecidable} because no algorithm can always terminate and say ``no'' when a simulated Turing machine diverges on an input.
+\end{enumerate}
+
+\end{document}

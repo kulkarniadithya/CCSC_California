@@ -1,0 +1,257 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{geometry}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\geometry{margin=1in}
+
+\newcommand{\TM}{\mathrm{TM}}
+\newcommand{\Atm}{A_{\TM}}
+\newcommand{\blank}{\sqcup}
+\newcommand{\config}[1]{\texttt{#1}}
+
+\title{Final Examination: Turing Machines and Decidability\\[2pt]
+\large Complete Solutions}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Instructions.} All answers use standard mathematical notation. Constructions, traces, and justifications are given explicitly. Equivalent mathematically correct representations are acceptable.
+
+\bigskip
+
+\section*{Question 1. Claims about computation (14 points)}
+
+\subsection*{(a) A ten-tape Turing machine and a five-tape Turing machine have the same language-recognition power.}
+
+\textbf{Answer: True.}
+
+\textbf{Justification.} A \(k\)-tape Turing machine can be simulated by a one-tape Turing machine (and hence by any machine with at least one tape) by encoding the contents of all \(k\) tapes on a single tape, separated by delimiters, together with a marker for each simulated head. A single step of the \(k\)-tape machine is simulated by scanning the single tape to locate all head markers, reading the scanned symbols, updating the symbols and head positions, and returning. Thus every language recognized by a ten-tape TM is recognized by a five-tape TM (simulate the ten tapes using five tapes, or simulate ten tapes on one tape and use the remaining four as scratch), and conversely every five-tape TM is a special case of a ten-tape TM (ignore five tapes). Therefore the two classes of recognizable languages coincide. The same argument applies to decidable languages, since the simulation halts whenever the simulated machine halts.
+
+\subsection*{(b) The complement of every Turing-decidable language is Turing-decidable.}
+
+\textbf{Answer: True.}
+
+\textbf{Justification.} Let \(L\) be Turing-decidable. Then there is a total Turing machine \(M\) that halts on every input and accepts exactly the strings in \(L\). Construct \(M'\) as follows: on input \(w\), run \(M\) on \(w\); since \(M\) is total, this terminates. If \(M\) accepts, \(M'\) rejects; if \(M\) rejects, \(M'\) accepts. Then \(M'\) is a total TM that accepts exactly \(\overline{L}\). Hence \(\overline{L}\) is Turing-decidable. Equivalently, the class of decidable languages is closed under complementation.
+
+\subsection*{(c) Every Turing-decidable language is context-free.}
+
+\textbf{Answer: False.}
+
+\textbf{Justification.} The language \(L=\{a^n b^n c^n : n\ge 0\}\) is Turing-decidable (Question 2 gives a decider) but is not context-free. Indeed, by the context-free pumping lemma, if \(L\) were context-free with pumping length \(p\), choose \(s=a^p b^p c^p\in L\). Any decomposition \(s=uvwxy\) with \(|vwx|\le p\) and \(|vx|\ge 1\) must have \(vwx\) contained in at most two of the three blocks \(a^*,b^*,c^*\) (since it has length at most \(p\) and the blocks each have length \(p\)). Pumping changes the counts in at most two blocks while leaving the third fixed, so the resulting string cannot have equal numbers of \(a\)'s, \(b\)'s, and \(c\)'s. Hence \(uv^2wx^2y\notin L\), a contradiction. Thus \(L\) is decidable but not context-free, so the assertion is false.
+
+\subsection*{(d) \(\Atm=\{\langle M,w\rangle : \text{TM } M \text{ accepts } w\}\) is decidable.}
+
+\textbf{Answer: False.}
+
+\textbf{Justification.} This is the standard undecidability result for the acceptance problem. If \(\Atm\) were decidable, then by Question~1(b) its complement would be decidable, and one could decide the halting problem \(H_{\TM}=\{\langle M,w\rangle : M \text{ halts on } w\}\) by reducing it to \(\Atm\) (or directly construct a decider for \(H_{\TM}\) from a hypothetical decider for \(\Atm\)). But \(H_{\TM}\) and \(\Atm\) are undecidable by the standard diagonalization argument. Hence \(\Atm\) is not decidable; it is only Turing-recognizable (see Question~5).
+
+\bigskip
+
+\section*{Question 2. A marking-based Turing-machine decider (32 points)}
+
+Let
+\[
+L=\{a^n b^n c^n : n\ge 0\}.
+\]
+We give an implementation-level description of a Turing machine \(M\) deciding \(L\) using the marking-and-return-to-left procedure, adapted to three ordered blocks. The tape alphabet is
+\[
+\Gamma=\{a,b,c,\dot a,\dot b,\dot c,\blank\},
+\]
+where \(\dot a,\dot b,\dot c\) are marked versions of \(a,b,c\), and \(\blank\) is the blank symbol. The input alphabet is \(\Sigma=\{a,b,c\}\). The machine has a single tape, initially containing the input string and blanks elsewhere, with the head on the leftmost symbol.
+
+\subsection*{(a) Description of the procedure}
+
+\textbf{Preliminary symbol-order check.} The machine first verifies that the input is of the form \(a^*b^*c^*\). It scans left to right, rejecting if it sees a symbol out of order (e.g., an \(a\) after a \(b\), a \(b\) after a \(c\), or any symbol not in \(\{a,b,c\}\)). More precisely: in state \(q_0\) (looking for \(a\)'s), it passes over \(a\)'s; upon seeing \(b\) it moves to state \(q_1\) (in the \(b\)-region); upon seeing \(c\) it moves to state \(q_2\) (in the \(c\)-region); upon seeing \(\blank\) it accepts (this handles \(\varepsilon\) and strings of the form \(a^*\), \(a^*b^*\), etc.\ only after the matching phase---see below). In state \(q_1\) it passes over \(b\)'s; upon seeing \(c\) it moves to \(q_2\); upon seeing \(a\) it rejects; upon seeing \(\blank\) it proceeds to the matching phase only if no unmarked symbols remain (handled by the final check). In state \(q_2\) it passes over \(c\)'s; upon seeing \(a\) or \(b\) it rejects; upon seeing \(\blank\) it returns to the left and begins matching. If any symbol outside \(\{a,b,c\}\) is encountered, reject. This check ensures the input lies in \(a^*b^*c^*\); otherwise the machine rejects immediately.
+
+\textbf{Matching an unmarked \(a\), \(b\), and \(c\).} After the order check, the machine returns to the leftmost cell. In each round it does the following:
+\begin{enumerate}[label=(\roman*)]
+\item Scan right until the leftmost unmarked \(a\) is found; if none exists, go to the final check. Mark it as \(\dot a\).
+\item Continue scanning right until the leftmost unmarked \(b\) is found; if none exists before a \(c\) or blank, reject. Mark it as \(\dot b\).
+\item Continue scanning right until the leftmost unmarked \(c\) is found; if none exists before a blank, reject. Mark it as \(\dot c\).
+\item Return to the leftmost cell (scan left until the left end marker or the first cell is reached).
+\end{enumerate}
+Each round therefore matches one \(a\), one \(b\), and one \(c\), in that order, and marks them.
+
+\textbf{Final check for unmatched symbols.} When no unmarked \(a\) remains (i.e., the scan in step (i) reaches a \(\dot a\), a \(b\), a \(c\), or \(\blank\) without finding an unmarked \(a\)), the machine performs a final left-to-right scan. It accepts only if there are no unmarked symbols at all, i.e., the tape contains only \(\dot a\)'s followed by \(\dot b\)'s followed by \(\dot c\)'s and then blanks. If any unmarked \(a\), \(b\), or \(c\) remains, reject. This catches the case where there are more \(b\)'s or \(c\)'s than \(a\)'s.
+
+\textbf{Treatment of \(\varepsilon\).} On input \(\varepsilon\), the order check immediately sees a blank. The matching phase finds no unmarked \(a\), so it goes to the final check; the final check sees only blanks and accepts. Thus \(\varepsilon\in L\) is accepted, as required since \(n=0\) is allowed.
+
+\subsection*{(b) Essential tape markings and configurations}
+
+We denote the tape contents between the head position (indicated by \(\underline{\hspace{2pt}}\) under a symbol) and blanks by a string; \(\blank\) is omitted at the right end. The machine starts with the head on the leftmost symbol. We show the essential configurations after each round. The symbol \(\dot x\) denotes a marked symbol.
+
+\paragraph{Input \(abc\).}
+\begin{itemize}
+\item Initial: \(\underline{a}bc\).
+\item Order check passes (\(a\)-region, then \(b\), then \(c\)); return left: \(\underline{a}bc\).
+\item Round 1: mark leftmost \(a\): \(\underline{\dot a}bc\); scan right, mark leftmost \(b\): \(\dot a\underline{\dot b}c\); scan right, mark leftmost \(c\): \(\dot a\dot b\underline{\dot c}\); return left: \(\underline{\dot a}\dot b\dot c\).
+\item Next round: scan right for unmarked \(a\); none found (only \(\dot a,\dot b,\dot c\)). Final check: no unmarked symbols remain. \textbf{Accept.}
+\end{itemize}
+Result: \(abc\in L\) (with \(n=1\)), accepted.
+
+\paragraph{Input \(aabbcc\).}
+\begin{itemize}
+\item Initial: \(\underline{a}abbcc\).
+\item Order check passes; return left: \(\underline{a}abbcc\).
+\item Round 1: mark first \(a\): \(\underline{\dot a}abbcc\); mark first \(b\): \(\dot a a\underline{\dot b}bcc\); mark first \(c\): \(\dot a a\dot b b\underline{\dot c}c\); return left: \(\underline{\dot a}abb\dot c c\) (more precisely \(\underline{\dot a}ab\dot b c\dot c\) with positions; the exact spacing is \(\dot a\,a\,b\,\dot b\,c\,\dot c\)).
+\item Round 2: scan right past \(\dot a\) and \(a\) to leftmost unmarked \(a\) (the second \(a\)): mark it \(\dot a\): \(\dot a\underline{\dot a}b\dot b c\dot c\); scan right to leftmost unmarked \(b\) (the second \(b\)): mark \(\dot b\): \(\dot a\dot a b\underline{\dot b}c\dot c\); scan right to leftmost unmarked \(c\) (the second \(c\)): mark \(\dot c\): \(\dot a\dot a b\dot b c\underline{\dot c}\); return left: \(\underline{\dot a}\dot a b\dot b c\dot c\).
+\item Next round: scan right for unmarked \(a\); none (all \(a\)'s are \(\dot a\)). Final check: tape is \(\dot a\dot a\dot b\dot b\dot c\dot c\) with no unmarked symbols. \textbf{Accept.}
+\end{itemize}
+Result: \(aabbcc\in L\) (with \(n=2\)), accepted.
+
+\paragraph{Input \(abbcc\).}
+\begin{itemize}
+\item Initial: \(\underline{a}bbcc\).
+\item Order check passes (\(a\)-region, then \(b\)'s, then \(c\)'s); return left: \(\underline{a}bbcc\).
+\item Round 1: mark leftmost \(a\): \(\underline{\dot a}bbcc\); scan right for leftmost unmarked \(b\): mark it \(\dot b\): \(\dot a\underline{\dot b}bcc\); scan right for leftmost unmarked \(c\): mark it \(\dot c\): \(\dot a\dot b b\underline{\dot c}c\); return left: \(\underline{\dot a}\dot b b\dot c c\).
+\item Round 2: scan right for leftmost unmarked \(a\); none (the only \(a\) is marked). Final check: scan the tape; it contains \(\dot a,\dot b,b,\dot c,c\), so there are unmarked \(b\) and \(c\) remaining. \textbf{Reject.}
+\end{itemize}
+Result: \(abbcc\notin L\) (since the numbers of \(a\)'s, \(b\)'s, \(c\)'s are \(1,2,2\)), rejected.
+
+\subsection*{(c) Loop invariant, correctness, and halting}
+
+\textbf{Loop invariant.} After \(k\) complete rounds of the matching phase (and after returning to the leftmost cell), the following holds:
+\begin{enumerate}[label=(\roman*)]
+\item The first \(k\) occurrences of \(a\), the first \(k\) occurrences of \(b\), and the first \(k\) occurrences of \(c\) in the input (in their respective blocks) are marked \(\dot a,\dot b,\dot c\), respectively.
+\item All other symbols are unmarked.
+\item The tape still has the form \(\dot a^k a^{n_a-k} \dot b^k b^{n_b-k} \dot c^k c^{n_c-k}\) (where \(n_a,n_b,n_c\) are the total numbers of \(a\)'s, \(b\)'s, \(c\)'s in the input), with possibly some of the marked symbols interleaved only in the sense that the marked \(a\)'s precede the unmarked \(a\)'s, etc.
+\item The head is at the leftmost cell.
+\end{enumerate}
+More compactly: after \(k\) rounds, exactly \(k\) symbols of each block have been marked, and they are the leftmost \(k\) symbols of each block; the head is at the left end. The invariant holds initially for \(k=0\) (no marks, head at left after the order check and return).
+
+\textbf{Correctness.} We argue that \(M\) accepts \(w\) iff \(w\in L\).
+\begin{itemize}
+\item If \(w=a^n b^n c^n\) for some \(n\ge 0\), then the order check passes. Each round marks one \(a\), one \(b\), one \(c\), and by the invariant after \(k\) rounds the first \(k\) symbols of each block are marked. For \(k<n\), an unmarked \(a\) exists, so the round proceeds and finds an unmarked \(b\) and \(c\) (since there are \(n-k>0\) of each). After \(n\) rounds, all symbols are marked, no unmarked \(a\) remains, and the final check sees no unmarked symbols, so \(M\) accepts.
+\item If \(w\notin L\), there are two cases. If \(w\notin a^*b^*c^*\), the order check rejects immediately. If \(w\in a^*b^*c^*\) but the counts \(n_a,n_b,n_c\) are not all equal, let \(m=\min(n_a,n_b,n_c)\). After \(m\) rounds, the first \(m\) symbols of each block are marked. If some block has more than \(m\) symbols, then after \(m\) rounds there is an unmarked symbol in that block. The next round either finds an unmarked \(a\) (if \(n_a>m\)) and then fails to find an unmarked \(b\) or \(c\) (if \(n_b=m\) or \(n_c=m\)), rejecting; or if \(n_a=m\), the scan for an unmarked \(a\) finds none, and the final check finds an unmarked \(b\) or \(c\), rejecting. Thus \(M\) rejects.
+\end{itemize}
+Therefore \(L(M)=L\).
+
+\textbf{Halting.} On any input of length \(N\), the order check scans at most \(N+1\) cells and halts or proceeds. Each matching round marks at least one previously unmarked \(a\) (in fact one \(a\), one \(b\), one \(c\)), so after at most \(N\) rounds no unmarked \(a\) remains. Each round performs a bounded number of scans across the tape (each scan moves at most \(N+1\) cells, and there are a constant number of scans per round). The final check is one scan. Hence the machine performs at most \(O(N)\) rounds and \(O(N)\) steps per round, for a total of \(O(N^2)\) steps, and halts on every input. Thus \(M\) is a decider.
+
+\bigskip
+
+\section*{Question 3. Relating language classes (24 points)}
+
+\subsection*{(a) Classification of \(K=\{0^n1^n:n\ge 0\}\)}
+
+\textbf{Regular?} No. \(K\) is the standard example of a non-regular language. Proof by the pumping lemma: suppose \(K\) is regular with pumping length \(p\). Choose \(s=0^p1^p\in K\). Any decomposition \(s=xyz\) with \(|xy|\le p\) and \(|y|\ge 1\) has \(y=0^k\) for some \(1\le k\le p\) (since \(xy\) lies within the first \(p\) symbols, all \(0\)'s). Then \(xy^2z=0^{p+k}1^p\notin K\), contradicting the pumping lemma. Hence \(K\) is not regular.
+
+\textbf{Context-free?} Yes. \(K\) is generated by the context-free grammar
+\[
+S\to 0S1 \mid \varepsilon.
+\]
+A derivation produces \(0^n1^n\) for \(n\ge 0\), and every generated string is of this form. Equivalently, a pushdown automaton can push \(0\)'s and pop one for each \(1\). Hence \(K\) is context-free (and not regular).
+
+\textbf{Turing-decidable?} Yes. A Turing machine can decide \(K\): scan the input to check it is of the form \(0^*1^*\) (reject otherwise); then repeatedly cross off one \(0\) and one \(1\) (marking them) until one side is exhausted; accept iff both sides are exhausted simultaneously. This halts in \(O(N^2)\) steps. Hence \(K\) is Turing-decidable. (Every context-free language is decidable, so this also follows from context-freeness.)
+
+Summary for \(K\): not regular, context-free, Turing-decidable.
+
+\subsection*{(b) Classification of \(H=\{0^n1^n2^n:n\ge 0\}\)}
+
+\textbf{Regular?} No. Since \(K\subseteq H\) in the sense that \(H\) contains the non-regular pattern \(0^n1^n\), the same pumping-lemma argument applies: choose \(s=0^p1^p2^p\); any \(y\) in a decomposition with \(|xy|\le p\) lies in \(0^+\), and pumping breaks the equality of counts. More directly, \(H\) is not regular by the pumping lemma (the argument is identical to that for \(K\), or note that the homomorphism \(h(0)=0,h(1)=1,h(2)=\varepsilon\) maps \(H\) to \(K\), and regular languages are closed under homomorphism, so if \(H\) were regular then \(K\) would be regular, contradiction).
+
+\textbf{Context-free?} No. We prove this using the context-free pumping lemma, addressing all permissible decompositions.
+
+Suppose \(H\) is context-free with pumping length \(p\). Choose
+\[
+s=0^p1^p2^p\in H.
+\]
+By the pumping lemma, \(s\) can be written as \(s=uvwxy\) with
+\[
+|vwx|\le p,\qquad |vx|\ge 1,\qquad uv^i wx^i y\in H \text{ for all } i\ge 0.
+\]
+We consider all possible locations of the substring \(vwx\) (which has length at most \(p\)).
+
+Since \(|vwx|\le p\), the string \(vwx\) can intersect at most two of the three blocks \(0^p\), \(1^p\), \(2^p\). (It cannot contain symbols from all three blocks, because the distance from the start of the \(0\)-block to the end of the \(2\)-block is \(3p\), and to span all three blocks \(vwx\) would need to include at least one symbol from each, hence length at least \(p+1\) in the worst case? More carefully: to contain a \(0\), a \(1\), and a \(2\), the substring must start somewhere in the \(0\)-block and end somewhere in the \(2\)-block. The shortest such substring that contains all three symbols starts at the last \(0\) and ends at the first \(2\), which has length \(1+p+1=p+2>p\). Hence \(vwx\) cannot contain all three symbol types.) Therefore \(vwx\) is contained in at most two adjacent blocks.
+
+We enumerate the cases:
+\begin{enumerate}[label=(\arabic*)]
+\item \(vwx\) lies entirely within the \(0\)-block. Then \(v\) and \(x\) consist only of \(0\)'s, and pumping (e.g., \(i=2\)) increases the number of \(0\)'s while leaving the numbers of \(1\)'s and \(2\)'s unchanged. The resulting string has more \(0\)'s than \(1\)'s, so it is not in \(H\). Contradiction.
+\item \(vwx\) lies entirely within the \(1\)-block. Similarly, pumping changes only the number of \(1\)'s, so the counts become unequal; not in \(H\). Contradiction.
+\item \(vwx\) lies entirely within the \(2\)-block. Pumping changes only the number of \(2\)'s; not in \(H\). Contradiction.
+\item \(vwx\) spans the boundary between the \(0\)-block and the \(1\)-block (i.e., it contains a suffix of \(0\)'s and a prefix of \(1\)'s, but no \(2\)'s). Then \(v\) and \(x\) together contain some \(0\)'s and/or some \(1\)'s, but no \(2\)'s. Pumping with \(i=2\) increases the total number of \(0\)'s and/or \(1\)'s while the number of \(2\)'s stays \(p\). For the resulting string to be in \(H\), the number of \(2\)'s would have to equal the new number of \(0\)'s and \(1\)'s, but the number of \(2\)'s is unchanged at \(p\), while at least one of the counts of \(0\)'s or \(1\)'s increases (since \(|vx|\ge 1\) and all symbols in \(vx\) are \(0\)'s or \(1\)'s). Hence the counts cannot all be equal. More explicitly, if \(v\) contains \(r_0\) zeros and \(r_1\) ones, and \(x\) contains \(s_0\) zeros and \(s_1\) ones, with \(r_0+r_1+s_0+s_1\ge 1\), then \(uv^2wx^2y\) has \(p+r_0+s_0\) zeros and \(p+r_1+s_1\) ones and \(p\) twos. For all three to be equal we would need \(r_0+s_0=0\) and \(r_1+s_1=0\), contradicting \(|vx|\ge 1\). So the pumped string is not in \(H\). Contradiction.
+\item \(vwx\) spans the boundary between the \(1\)-block and the \(2\)-block. Symmetric to case (4): pumping changes the number of \(1\)'s and/or \(2\)'s while the number of \(0\)'s stays \(p\), so the counts cannot remain equal. Contradiction.
+\end{enumerate}
+These cases exhaust all possibilities, since \(vwx\) cannot span all three blocks and cannot be empty in both \(v\) and \(x\). In every case, pumping yields a string not in \(H\), contradicting the pumping lemma. Hence \(H\) is not context-free.
+
+\textbf{Turing-decidable?} Yes. A Turing machine decides \(H\) by the same marking procedure as in Question~2, adapted to three blocks \(0,1,2\): check the input is in \(0^*1^*2^*\); repeatedly mark the leftmost unmarked \(0\), \(1\), and \(2\), rejecting if a match is missing; when no unmarked \(0\) remains, accept iff no unmarked symbol remains. This halts in \(O(N^2)\) steps. Hence \(H\) is Turing-decidable.
+
+Summary for \(H\): not regular, not context-free, Turing-decidable.
+
+\subsection*{(c) Renaming and the relation to \(L\); decidability versus context-freeness}
+
+Let \(L=\{a^nb^nc^n:n\ge 0\}\) from Question~2. Define the renaming (a bijective homomorphism) \(\rho\) by
+\[
+\rho(a)=0,\qquad \rho(b)=1,\qquad \rho(c)=2,
+\]
+extended to strings symbolwise. Then \(\rho(L)=H\) and \(\rho^{-1}(H)=L\); indeed,
+\[
+\rho(a^nb^nc^n)=0^n1^n2^n,
+\]
+so \(\rho\) is an isomorphism of the free monoids that maps \(L\) bijectively onto \(H\). Since renaming symbols does not change the structural properties of a language (regularity, context-freeness, decidability are all invariant under bijective renaming of the alphabet), \(L\) and \(H\) have exactly the same classification: both are not regular, not context-free, and Turing-decidable.
+
+This relationship explains why decidability does not imply context-freeness: \(L\) (equivalently \(H\)) is Turing-decidable---Question~2 gives an explicit decider---yet it is not context-free by the pumping-lemma argument in part (b). Thus the class of Turing-decidable languages properly contains the class of context-free languages. Intuitively, a Turing machine has unbounded working memory and can compare three separate counts, whereas a pushdown automaton has only a stack and cannot maintain and compare three independent counts. Decidability is a computability property (the existence of an always-halting algorithm), while context-freeness is a grammatical/automaton-theoretic property (generation by a CFG or recognition by a PDA); the former is strictly weaker as a restriction.
+
+\bigskip
+
+\section*{Question 4. Repairing a flawed decider (18 points)}
+
+The proposed decider \(M_{\text{bad}}\) for \(L=\{a^nb^nc^n:n\ge 0\}\) works as follows: it first confirms the input is in \(a^*b^*c^*\); then it repeatedly marks the leftmost unmarked \(a\), the leftmost unmarked \(b\), and the leftmost unmarked \(c\), rejecting if a required match is missing; it returns to the left after each round. Once no unmarked \(a\) remains, it \emph{accepts immediately}.
+
+\subsection*{(a) Why the procedure is incorrect}
+
+Consider the input \(w=abbcc\). The order check passes since \(w\in a^*b^*c^*\). The rounds proceed as follows:
+\begin{itemize}
+\item Round 1: mark the leftmost \(a\) (the only \(a\)), mark the leftmost \(b\) (the first \(b\)), mark the leftmost \(c\) (the first \(c\)). Tape becomes \(\dot a\dot b b\dot c c\). Return left.
+\item Round 2: scan for an unmarked \(a\). There is none (the only \(a\) is marked). The procedure then \emph{accepts immediately}, without checking that unmarked \(b\)'s and \(c\)'s remain.
+\end{itemize}
+Thus \(M_{\text{bad}}\) accepts \(abbcc\), but \(abbcc\notin L\) because it has one \(a\), two \(b\)'s, and two \(c\)'s. Hence the procedure is incorrect. The error is that the stopping condition ``no unmarked \(a\) remains'' is insufficient: it does not verify that all \(b\)'s and \(c\)'s have also been matched.
+
+\subsection*{(b) Correction via error location and minimal repair}
+
+\textbf{Error location.} The flaw is in the halting/accept condition: the machine accepts as soon as the \(a\)-block is exhausted, without performing a final check on the remaining unmarked symbols in the \(b\)- and \(c\)-blocks. The matching steps themselves are correct; the missing piece is a final verification that no unmarked symbol of any kind remains.
+
+\textbf{Minimal repair.} Replace the instruction ``once no unmarked \(a\) remains, accept immediately'' with: ``once no unmarked \(a\) remains, perform a final left-to-right scan of the tape; accept if and only if there is no unmarked \(a\), \(b\), or \(c\) remaining (i.e., the tape contains only marked symbols \(\dot a,\dot b,\dot c\) followed by blanks); otherwise reject.'' All other steps (order check, marking leftmost unmarked \(a,b,c\), rejecting on a missing match, returning left) remain unchanged.
+
+\textbf{Why it resolves the error.} With the repair, on input \(abbcc\), after Round~1 the machine finds no unmarked \(a\) and enters the final check. The final scan sees the unmarked \(b\) and \(c\), so it rejects, which is correct since \(abbcc\notin L\). On a valid input \(a^nb^nc^n\), after \(n\) rounds all symbols are marked, the final check sees no unmarked symbols, and the machine accepts. On an input in \(a^*b^*c^*\) with unequal counts, either a required match is missing during a round (reject) or, after the \(a\)'s are exhausted, unmarked \(b\)'s or \(c\)'s remain and the final check rejects. Thus the repaired machine decides \(L\) correctly.
+
+\subsection*{(c) Connection to the invariant and halting argument in Question 2}
+
+The repair is exactly the ``final check for unmatched symbols'' specified in Question~2(a). In Question~2, the loop invariant states that after \(k\) rounds exactly the first \(k\) symbols of each block are marked and the head is at the left. The invariant guarantees that when no unmarked \(a\) remains, the number of marked \(a\)'s equals \(n_a\), and the number of marked \(b\)'s and \(c\)'s equals the number of completed rounds. The final check verifies that the number of completed rounds also equals \(n_b\) and \(n_c\), i.e., that no unmarked \(b\) or \(c\) remains. Without this check, the invariant does not by itself imply \(n_a=n_b=n_c\); it only implies that \(n_a\) symbols of each block have been marked. The corrected machine uses the invariant plus the final check to establish \(n_a=n_b=n_c\). The halting argument is unaffected: the number of rounds is still bounded by the number of \(a\)'s (at most \(N\)), each round takes \(O(N)\) steps, and the final check is one additional \(O(N)\) scan, so the repaired machine still halts on every input in \(O(N^2)\) steps. Thus the correction preserves the halting/decidability property while fixing the acceptance condition.
+
+\bigskip
+
+\section*{Question 5. Recognizing is not deciding (12 points)}
+
+\subsection*{(a) A universal-simulation procedure that recognizes \(\Atm\)}
+
+Let
+\[
+\Atm=\{\langle M,w\rangle : M \text{ is a TM and } M \text{ accepts } w\}.
+\]
+We describe a Turing machine \(U\) (a universal TM) that recognizes \(\Atm\). On input \(\langle M,w\rangle\) (a standard encoding of a TM \(M\) and a string \(w\)):
+\begin{enumerate}[label=(\roman*)]
+\item Decode the input to recover the description of \(M\) and the string \(w\). If the input is not a valid encoding of a TM and a string, reject.
+\item Simulate \(M\) on input \(w\) step by step. Maintain on \(U\)'s tape a representation of \(M\)'s current state, the contents of \(M\)'s tape, and the position of \(M\)'s head. Initially, \(M\)'s tape contains \(w\) and its head is at the leftmost cell; \(M\)'s state is its start state.
+\item For each simulated step, look up the transition of \(M\) determined by its current state and the symbol under its simulated head, update the simulated state, write the new symbol, and move the simulated head left or right (expanding the simulated tape with blanks as needed).
+\item If the simulation ever reaches \(M\)'s accept state, \(U\) accepts \(\langle M,w\rangle\). If the simulation reaches \(M\)'s reject state, \(U\) rejects \(\langle M,w\rangle\).
+\end{enumerate}
+This is the standard universal simulation: \(U\) accepts exactly those \(\langle M,w\rangle\) for which \(M\) accepts \(w\), so \(L(U)=\Atm\). Hence \(\Atm\) is Turing-recognizable.
+
+\subsection*{(b) Behavior when the simulated machine rejects or runs forever}
+
+If the simulated machine \(M\) rejects \(w\), the simulation eventually reaches \(M\)'s reject state (since rejecting is a halting configuration), and \(U\) halts and rejects \(\langle M,w\rangle\). Thus \(U\) gives a definite negative answer in this case.
+
+If the simulated machine \(M\) runs forever on \(w\) (never enters a halting state), then the simulation never terminates: \(U\) continues simulating step after step indefinitely, never reaching an accept or reject state of \(M\). Consequently \(U\) itself runs forever on \(\langle M,w\rangle\) and never halts. In this case \(U\) neither accepts nor rejects; it simply does not produce an answer.
+
+\subsection*{(c) Why this procedure does not decide \(\Atm\), and reconciliation with Question 1}
+
+The procedure \(U\) is only a recognizer, not a decider, because a decider must halt on \emph{every} input and either accept or reject. As shown in part (b), when \(M\) runs forever on \(w\), \(U\) runs forever as well and never halts. Since there exist pairs \(\langle M,w\rangle\) with \(M\) non-halting on \(w\) (e.g., a machine that simply moves right forever on every input), \(U\) fails to halt on those inputs. Therefore \(U\) does not decide \(\Atm\); it only recognizes it. To decide \(\Atm\), one would need a procedure that always halts and correctly distinguishes the three cases (accept, reject, run forever) for the simulated machine. Such a procedure would amount to solving the halting problem, which is impossible by the standard undecidability of \(\Atm\).
+
+This reconciles with Question~1(d), where we asserted that \(\Atm\) is \emph{not} decidable. Question~5(a)--(b) shows that \(\Atm\) is Turing-recognizable via universal simulation, and (c) explains precisely why recognizability falls short of decidability: the recognizer is allowed to loop on strings not in the language (or, more generally, on inputs for which the simulated computation does not halt). Thus the existence of the universal simulator \(U\) is consistent with the undecidability of \(\Atm\): \(U\) demonstrates \(\Atm\in\mathrm{RE}\), while the undecidability proof (e.g., diagonalization or reduction from the halting problem) demonstrates \(\Atm\notin\mathrm{R}\). The gap between \(\mathrm{RE}\) and \(\mathrm{R}\) is exactly the possibility of nontermination on inputs outside the language (or on inputs whose simulated computation diverges), which is precisely what part (b) illustrates.
+
+\end{document}

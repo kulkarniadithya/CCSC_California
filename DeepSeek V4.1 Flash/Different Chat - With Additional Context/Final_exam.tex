@@ -1,0 +1,220 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{geometry}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{tikz}
+\geometry{margin=1in}
+
+\newcommand{\TM}{\mathrm{TM}}
+\newcommand{\Accept}{\mathrm{accept}}
+\newcommand{\Reject}{\mathrm{reject}}
+\newcommand{\eps}{\varepsilon}
+
+\title{Final Examination: Turing Machines and Decidability\\\large Complete Solutions}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{Question 1. Claims about computation}
+
+\subsection*{(a)}
+\textbf{True.} A ten-tape Turing machine and a five-tape Turing machine have the same language-recognition power. Both are Turing machines in the standard sense and recognize exactly the recursively enumerable languages. More explicitly, any \(k\)-tape Turing machine can be simulated by a single-tape Turing machine, and a single-tape Turing machine can be simulated by a machine with any fixed number of tapes (for example, by ignoring the extra tapes). Hence a ten-tape machine can simulate a five-tape machine and vice versa. Therefore they recognize the same class of languages.
+
+\subsection*{(b)}
+\textbf{True.} If \(L\) is Turing-decidable, then there is a Turing machine \(M\) that halts on every input and accepts exactly the strings in \(L\). Construct \(M'\) by swapping the accept and reject states of \(M\). Since \(M\) halts on every input, so does \(M'\), and \(M'\) accepts exactly \(\overline{L}\). Thus \(\overline{L}\) is Turing-decidable.
+
+\subsection*{(c)}
+\textbf{False.} Not every Turing-decidable language is context-free. For example,
+\[
+L=\{a^n b^n c^n : n\ge 0\}
+\]
+is Turing-decidable (a marking Turing machine decides it), but it is not context-free by the context-free pumping lemma. Therefore the statement is false.
+
+\subsection*{(d)}
+\textbf{False.} The language
+\[
+A_{\TM}=\{\langle M,w\rangle : M \text{ accepts } w\}
+\]
+is recursively enumerable but not decidable. This is the standard undecidability of the Turing-machine acceptance problem. A universal Turing machine can recognize \(A_{\TM}\) by simulating \(M\) on \(w\), but no Turing machine decides \(A_{\TM}\).
+
+\section*{Question 2. A marking-based Turing-machine decider}
+
+Let
+\[
+L=\{a^n b^n c^n : n\ge 0\}.
+\]
+We give an implementation-level description of a Turing machine \(D\) deciding \(L\). The machine uses markers \(X\), \(Y\), and \(Z\) to mark matched \(a\)'s, \(b\)'s, and \(c\)'s respectively.
+
+\subsection*{(a) Description of the machine}
+
+\textbf{Preliminary symbol-order check.}
+\begin{enumerate}[label=\arabic*.]
+\item Scan the entire input from left to right. Verify that it has the form \(a^*b^*c^*\). If a symbol appears out of order, reject. If the input is empty, accept.
+\item Return the head to the leftmost cell.
+\end{enumerate}
+
+\textbf{Main matching loop.}
+\begin{enumerate}[label=\arabic*., start=3]
+\item If there is no unmarked \(a\), go to the final check (step 8).
+\item Locate the leftmost unmarked \(a\), replace it by \(X\), and move right.
+\item Scan right to find the next unmarked \(b\). If none exists, reject. Replace it by \(Y\) and move right.
+\item Scan right to find the next unmarked \(c\). If none exists, reject. Replace it by \(Z\).
+\item Return the head to the left end of the tape.
+\item Repeat from step 3.
+\end{enumerate}
+
+\textbf{Final check for unmatched symbols.}
+\begin{enumerate}[label=\arabic*., start=9]
+\item Scan the tape from left to right. If any unmarked \(a\), \(b\), or \(c\) remains, reject.
+\item If no unmarked symbol remains, accept.
+\end{enumerate}
+
+The empty input is accepted during the preliminary check.
+
+\subsection*{(b) Essential tape configurations}
+
+\textbf{Input \(abc\):}
+\[
+abc \;\to\; Xbc \;\to\; XYc \;\to\; XYZ \;\to\; \Accept.
+\]
+The machine marks one \(a\), one \(b\), and one \(c\), finds no unmarked symbols, and accepts.
+
+\textbf{Input \(aabbcc\):}
+\[
+aabbcc \;\to\; Xabbcc \;\to\; XaYbcc \;\to\; XaYbZc
+\]
+\[
+\to\; XXYbZc \;\to\; XXYYZc \;\to\; XXYYZZ \;\to\; \Accept.
+\]
+Two rounds mark two \(a\)'s, two \(b\)'s, and two \(c\)'s. No unmarked symbols remain, so the machine accepts.
+
+\textbf{Input \(abbcc\):}
+\[
+abbcc \;\to\; Xbbcc.
+\]
+After marking the first \(a\), the machine scans right for an unmarked \(b\). It finds one and marks it:
+\[
+Xbbcc \;\to\; XYbcc.
+\]
+It then scans right for an unmarked \(c\), marks it:
+\[
+XYbcc \;\to\; XYbZc.
+\]
+The machine returns left and looks for an unmarked \(a\). There is none, so it enters the final check. It finds an unmarked \(b\) remaining, so it rejects. Thus
+\[
+abbcc \;\to\; \Reject.
+\]
+
+\subsection*{(c) Loop invariant and halting}
+
+\textbf{Loop invariant.} After \(k\) completed rounds of the main loop, exactly \(k\) occurrences of \(a\), \(k\) occurrences of \(b\), and \(k\) occurrences of \(c\) have been marked with \(X\), \(Y\), and \(Z\), respectively; all marked symbols occur in their original order; and the unmarked portion of the tape still has the form
+\[
+a^{n-k}b^{n-k}c^{n-k}
+\]
+for some \(n\ge k\).
+
+\textbf{Correctness.} The invariant is true initially with \(k=0\). Each successful round marks the leftmost unmarked \(a\), the leftmost unmarked \(b\), and the leftmost unmarked \(c\), preserving the order and reducing each remaining block by one. If the machine accepts, then after the main loop no unmarked \(a\) remains. By the invariant, the numbers of unmarked \(a\)'s, \(b\)'s, and \(c\)'s are equal, and the final check ensures that none remain. Hence the input was \(a^n b^n c^n\). Conversely, if the input is \(a^n b^n c^n\), each round succeeds for \(n\) rounds, and the final check finds no unmarked symbols, so the machine accepts.
+
+\textbf{Halting.} Every scan is finite. Each successful round marks at least one previously unmarked symbol. Since the input is finite, only finitely many rounds can occur. The preliminary check and the final check are finite scans. If a required symbol is missing, the machine rejects immediately. Therefore the machine halts on every input and decides \(L\).
+
+\section*{Question 3. Relating language classes}
+
+\subsection*{(a) Language \(K=\{0^n1^n:n\ge 0\}\)}
+
+\textbf{Regular:} No. \(K\) is not regular. Proof by the pumping lemma: assume \(K\) is regular with pumping length \(p\). Choose \(w=0^p1^p\). Any decomposition \(w=xyz\) with \(|xy|\le p\) and \(|y|>0\) has \(y=0^t\) for some \(t\ge 1\). Then \(xy^0z=0^{p-t}1^p\notin K\), a contradiction. Hence \(K\) is not regular.
+
+\textbf{Context-free:} Yes. The grammar
+\[
+S\to 0S1\mid \eps
+\]
+generates exactly \(K\).
+
+\textbf{Turing-decidable:} Yes. A Turing machine can check that the input has the form \(0^*1^*\), count the \(0\)'s and \(1\)'s by marking, and accept exactly when the counts are equal.
+
+\subsection*{(b) Language \(H=\{0^n1^n2^n:n\ge 0\}\)}
+
+\textbf{Regular:} No. Since \(K\subseteq H\) after renaming, or by the same pumping argument, \(H\) is not regular.
+
+\textbf{Context-free:} No. We prove this using the context-free pumping lemma.
+
+Assume \(H\) is context-free with pumping length \(p\). Choose
+\[
+s=0^p1^p2^p.
+\]
+Then \(|s|\ge p\). Consider any decomposition
+\[
+s=uvxyz
+\]
+satisfying \(|vxy|\le p\) and \(|vy|>0\). The substring \(vxy\) has length at most \(p\), so it can meet at most two adjacent blocks among the three blocks \(0^p\), \(1^p\), \(2^p\). Since \(|vy|>0\), pumping with \(i=0\) removes at least one symbol from one or two adjacent blocks, while at least one other block remains completely unchanged of length \(p\). Therefore the resulting string
+\[
+uv^0xy^0z=uxz
+\]
+does not have all three block lengths equal. Hence \(uxz\notin H\), contradicting the pumping lemma. This argument applies to every permissible decomposition. Therefore \(H\) is not context-free.
+
+\textbf{Turing-decidable:} Yes. A marking Turing machine analogous to the one in Question 2 decides \(H\): it checks the order \(0^*1^*2^*\), repeatedly marks one \(0\), one \(1\), and one \(2\), and then checks that no unmarked symbols remain.
+
+\subsection*{(c) Relationship between \(H\) and \(L\), and decidability versus context-freeness}
+
+Renaming \(0\mapsto a\), \(1\mapsto b\), and \(2\mapsto c\) gives a bijection between \(H\) and
+\[
+L=\{a^n b^n c^n:n\ge 0\}.
+\]
+Thus \(H\) and \(L\) are the same language up to renaming of alphabet symbols.
+
+Both \(H\) and \(L\) are Turing-decidable, as shown by the marking machines. But neither is context-free, by the context-free pumping lemma. Therefore Turing-decidability does not imply context-freeness: a language can be decidable by a Turing machine while failing to be generated by any context-free grammar.
+
+\section*{Question 4. Repairing a flawed decider}
+
+\subsection*{(a) Why the proposed procedure is incorrect}
+
+The proposed machine accepts as soon as no unmarked \(a\) remains, without checking whether unmarked \(b\)'s or \(c\)'s remain. Consider the input
+\[
+abbcc.
+\]
+The machine first checks that the input is in \(a^*b^*c^*\), which it is. In the first round it marks the leftmost \(a\), the leftmost \(b\), and the leftmost \(c\), obtaining
+\[
+abbcc \;\to\; XYbZc.
+\]
+Now no unmarked \(a\) remains, so the machine accepts immediately. But \(abbcc\notin L\) because the numbers of \(a\)'s, \(b\)'s, and \(c\)'s are not equal. Hence the procedure is incorrect.
+
+\subsection*{(b) Correction and why it works}
+
+\textbf{Correction.} After the main loop, when no unmarked \(a\) remains, do not accept immediately. Instead, perform a final scan of the tape and reject if any unmarked \(b\) or \(c\) remains. Accept only if no unmarked symbol remains at all.
+
+\textbf{Why it resolves the error.} The original error was that the machine treated the absence of unmarked \(a\)'s as sufficient for acceptance. The correction adds the missing check that the \(b\)-block and \(c\)-block have also been completely consumed. On \(abbcc\), after marking \(X\), \(Y\), and \(Z\), the final scan finds an unmarked \(b\), so the corrected machine rejects, as required.
+
+\subsection*{(c) Connection to the invariant and halting argument}
+
+The corrected final check is exactly the final check in the decider of Question 2. The loop invariant states that after \(k\) rounds, exactly \(k\) symbols of each type have been marked and the remaining unmarked portion has the form
+\[
+a^{n-k}b^{n-k}c^{n-k}.
+\]
+When no unmarked \(a\) remains, the invariant implies \(n-k=0\), so \(n=k\). The final scan verifies that no unmarked \(b\) or \(c\) remains, which is necessary to conclude that all three counts are equal. The halting argument is unchanged: each round marks new symbols, so only finitely many rounds occur, and all scans are finite. Thus the corrected machine halts on every input and decides \(L\).
+
+\section*{Question 5. Recognizing is not deciding}
+
+\subsection*{(a) Universal-simulation procedure recognizing \(A_{\TM}\)}
+
+On input \(\langle M,w\rangle\), where \(M\) is a Turing machine and \(w\) is a string:
+\begin{enumerate}[label=\arabic*.]
+\item Decode \(M\) and \(w\) from the input.
+\item Simulate the computation of \(M\) on input \(w\) step by step using a universal Turing machine.
+\item If the simulation reaches the accepting state of \(M\), accept \(\langle M,w\rangle\).
+\end{enumerate}
+This procedure accepts exactly those pairs \(\langle M,w\rangle\) for which \(M\) accepts \(w\), so it recognizes \(A_{\TM}\).
+
+\subsection*{(b) Behavior when the simulated machine rejects or runs forever}
+
+If the simulated machine \(M\) rejects \(w\), the simulation reaches the rejecting state. The recognizing procedure then halts and rejects \(\langle M,w\rangle\) (or simply does not accept).
+
+If the simulated machine \(M\) runs forever on \(w\), the simulation never reaches an accepting or rejecting configuration. The recognizing procedure therefore runs forever and never halts on that input.
+
+\subsection*{(c) Why the procedure does not decide \(A_{\TM}\)}
+
+A decider must halt on every input and correctly accept or reject. The procedure above halts and accepts when \(M\) accepts \(w\), but when \(M\) runs forever on \(w\), the procedure also runs forever. Therefore it does not halt on every input and hence does not decide \(A_{\TM}\).
+
+This is consistent with Question 1(d): \(A_{\TM}\) is undecidable. The procedure shows only that \(A_{\TM}\) is recursively enumerable. The undecidability of \(A_{\TM}\) means that no Turing machine can both halt on every input and correctly decide membership in \(A_{\TM}\).
+
+\end{document}

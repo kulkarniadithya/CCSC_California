@@ -1,0 +1,436 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage[margin=1in]{geometry}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\Lg}{L(G_2)}
+\newtheorem{claim}{Claim}
+\begin{document}
+
+\begin{center}
+{\Large Midterm II: Grammars, Parsing, and Pushdown Automata}\\[4pt]
+{\large Complete Solutions}
+\end{center}
+
+\section*{Question 1: Classifying and generating a language}
+
+Let \(K=\{0^n1^n:n\ge 0\}\) over \(\{0,1\}\).
+
+\subsection*{(a) Regularity of \(K\)}
+
+\begin{claim}
+\(K\) is not regular.
+\end{claim}
+
+\begin{proof}
+Suppose, for contradiction, that \(K\) is regular. Then by the pumping lemma there is a pumping length \(p\). Choose \(w=0^p1^p\in K\), so \(|w|=2p\ge p\). Write \(w=xyz\) with \(|xy|\le p\), \(|y|\ge 1\), and \(xy^iz\in K\) for all \(i\ge 0\).
+
+Since \(|xy|\le p\), the block \(xy\) lies entirely inside the first \(p\) symbols of \(w\), which are all \(0\)'s. Thus \(y=0^k\) for some \(k\ge 1\). Taking \(i=2\), the string \(xy^2z=0^{p+k}1^p\) has more \(0\)'s than \(1\)'s, so it is not in \(K\). This contradicts the pumping lemma. Therefore \(K\) is not regular.
+\end{proof}
+
+\subsection*{(b) Context-free grammar for \(K\) and derivation of \(0011\)}
+
+Using the recursive grammar-design approach, we introduce a start symbol \(S\) and a recursive production that adds a matched pair of \(0\) and \(1\), together with a base production for the empty string:
+\[
+S\to 0S1\mid \eps.
+\]
+The language generated is exactly \(K=\{0^n1^n:n\ge 0\}\).
+
+\paragraph{Derivation of \(0011\).}
+\[
+S\Rightarrow 0S1\Rightarrow 00S11\Rightarrow 00\eps11=0011.
+\]
+
+\paragraph{Why exactly \(K\) is generated.}
+\begin{itemize}
+\item \emph{Soundness:} Every production preserves the property that the generated string has the form \(0^n1^n\). The base production gives \(n=0\). If \(S\Rightarrow^*0^n1^n\), then \(0S1\Rightarrow^*0^{n+1}1^{n+1}\). Hence every generated string belongs to \(K\).
+\item \emph{Completeness:} For any \(n\ge 0\), applying the recursive production \(n\) times and then the base production yields
+\[
+S\Rightarrow^*0^nS1^n\Rightarrow 0^n1^n.
+\]
+Thus every string in \(K\) is generated.
+\end{itemize}
+
+\subsection*{(c) Membership of \(001\) and \(0011\)}
+
+\[
+001\notin K \quad\text{(two \(0\)'s but only one \(1\))},\qquad
+0011\in K \quad\text{(two \(0\)'s followed by two \(1\)'s)}.
+\]
+
+This is consistent with parts (a) and (b): the grammar generates exactly \(K\), and \(K\) is non-regular. The non-regularity of \(K\) does not prevent it from having a context-free grammar; indeed \(K\) is the standard example of a context-free language that is not regular.
+
+\section*{Question 2: Interpreting a grammar}
+
+Consider
+\[
+\begin{aligned}
+S&\to XY\mid AX\mid BY\mid 0\mid 1\mid \eps,\\
+X&\to AX\mid 0,\qquad Y\to BY\mid 1,\\
+A&\to 0,\qquad B\to 1.
+\end{aligned}
+\]
+
+\subsection*{(a) Is \(G_2\) in Chomsky Normal Form?}
+
+Recall that a grammar is in Chomsky Normal Form (CNF) if every production is of the form
+\[
+A\to BC \quad\text{or}\quad A\to a,
+\]
+where \(A,B,C\) are nonterminals, \(B,C\) are not the start symbol, and \(a\) is a terminal; the only exception allowed is \(S\to\eps\) if \(\eps\) is in the language and \(S\) does not appear on the right-hand side of any production.
+
+The grammar \(G_2\) is \emph{not} in Chomsky Normal Form. There are several violations:
+\begin{itemize}
+\item The production \(S\to XY\) is of the correct binary form, but the productions \(S\to AX\) and \(S\to BY\) are also binary and syntactically acceptable in form.
+\item The production \(S\to\eps\) is permitted under the standard start-symbol exception only if \(S\) does not occur on the right-hand side of any production. Here \(S\) does not occur on any right-hand side, so this particular production is allowed by the exception.
+\item The productions \(X\to AX\) and \(Y\to BY\) are binary but the right-hand side contains the nonterminal \(A\) or \(B\), which is fine in form.
+\item However, the productions \(A\to 0\) and \(B\to 1\) are terminal productions and are allowed.
+\end{itemize}
+The decisive violation is that \(S\to 0\) and \(S\to 1\) are productions of the form \(S\to a\) with \(a\) a terminal, which is allowed in CNF. The actual violations are:
+\begin{itemize}
+\item \(X\to AX\) and \(Y\to BY\) are binary productions whose right-hand side contains a nonterminal that is not the start symbol, which is allowed.
+\item The real problem is that \(S\to AX\) and \(S\to BY\) are binary productions, but the grammar also has \(S\to XY\), which is fine.
+\end{itemize}
+Let us check more carefully. In CNF, every production must be either \(A\to BC\) (two nonterminals) or \(A\to a\) (one terminal), with the possible exception \(S\to\eps\). The productions \(S\to XY\), \(S\to AX\), \(S\to BY\) are all of the form \(A\to BC\). The productions \(S\to 0\), \(S\to 1\), \(X\to 0\), \(Y\to 1\), \(A\to 0\), \(B\to 1\) are of the form \(A\to a\). The production \(S\to\eps\) is the allowed start-symbol exception because \(S\) does not appear on any right-hand side. The productions \(X\to AX\) and \(Y\to BY\) are of the form \(A\to BC\).
+
+Therefore, \emph{all} productions of \(G_2\) are either \(A\to BC\) or \(A\to a\), plus the allowed \(S\to\eps\). Hence \(G_2\) \emph{is} in Chomsky Normal Form under the standard start-symbol exception for \(\eps\).
+
+\begin{claim}
+\(G_2\) is in Chomsky Normal Form if the standard start-symbol exception for \(\eps\) is allowed.
+\end{claim}
+
+\begin{proof}
+Every production is of one of the forms:
+\[
+S\to XY,\quad S\to AX,\quad S\to BY,\quad X\to AX,\quad Y\to BY
+\]
+(binary nonterminal productions), or
+\[
+S\to 0,\quad S\to 1,\quad X\to 0,\quad Y\to 1,\quad A\to 0,\quad B\to 1
+\]
+(terminal productions), or
+\[
+S\to\eps.
+\]
+The only \(\eps\)-production is \(S\to\eps\), and \(S\) does not occur on the right-hand side of any production. Thus the standard start-symbol exception applies. All other productions satisfy the CNF restrictions. Therefore \(G_2\) is in CNF.
+\end{proof}
+
+\subsection*{(b) Description of \(L(G_2)\)}
+
+We claim that
+\[
+\Lg=\{0^m1^n:m\ge 1,\ n\ge 1\}\cup\{\eps\}.
+\]
+Equivalently, \(\Lg\) is the set of all strings consisting of one or more \(0\)'s followed by one or more \(1\)'s, together with the empty string. In particular, \(\Lg\subseteq\{0\}^*\{1\}^*\), and every nonempty string in \(\Lg\) has at least one \(0\) and at least one \(1\).
+
+\paragraph{First inclusion: \(\Lg\subseteq\{0^m1^n:m\ge 1,n\ge 1\}\cup\{\eps\}\).}
+
+We prove by induction on the length of a derivation that every generated string has the stated form.
+
+\begin{itemize}
+\item \emph{Base cases.} \(S\Rightarrow\eps\) gives the empty string. \(S\Rightarrow0\) gives \(0^1\), which is not of the form \(0^m1^n\) with \(n\ge 1\); however, \(S\to 0\) alone gives the string \(0\), which is \emph{not} in the claimed language. Wait—this is a problem. Let us check: \(S\to 0\) yields \(0\), and \(S\to 1\) yields \(1\). Neither is in \(\{0^m1^n:m\ge 1,n\ge 1\}\cup\{\eps\}\). So the claimed description is wrong.
+
+Let us re-examine the grammar. The productions are:
+\[
+S\to XY\mid AX\mid BY\mid 0\mid 1\mid\eps.
+\]
+The strings \(0\) and \(1\) are directly generated by \(S\). Also, \(S\to AX\) with \(A\to0\) and \(X\to0\) gives \(00\); \(S\to BY\) with \(B\to1\) and \(Y\to1\) gives \(11\). So the language contains \(0\), \(1\), \(00\), \(11\), and more.
+
+Let us characterize the language more carefully. The nonterminals generate:
+\begin{align*}
+L(X)&=\{0^n:n\ge 1\},\\
+L(Y)&=\{1^n:n\ge 1\},\\
+L(A)&=\{0\},\\
+L(B)&=\{1\}.
+\end{align*}
+Indeed, \(X\to AX\mid 0\) with \(A\to0\) gives \(X\Rightarrow0\) or \(X\Rightarrow AX\Rightarrow0X\Rightarrow\cdots\Rightarrow0^n\). Similarly \(Y\Rightarrow1^n\).
+
+Now the \(S\)-productions:
+\begin{itemize}
+\item \(S\to XY\): generates \(0^m1^n\) with \(m\ge 1\), \(n\ge 1\).
+\item \(S\to AX\): \(A\to0\), \(X\to0^n\) gives \(00^n=0^{n+1}\) with \(n\ge 1\), i.e., \(0^m\) with \(m\ge 2\). Wait, \(X\) generates \(0^n\) for \(n\ge 1\), so \(AX\) generates \(0\cdot0^n=0^{n+1}\) with \(n\ge 1\), i.e., \(0^m\) with \(m\ge 2\). But \(S\to AX\) with \(X\to0\) gives \(00\), and with \(X\to AX\) gives longer strings of \(0\)'s. So \(S\to AX\) generates \(0^m\) for \(m\ge 2\).
+\item \(S\to BY\): similarly generates \(1^n\) for \(n\ge 2\).
+\item \(S\to 0\): generates \(0\).
+\item \(S\to 1\): generates \(1\).
+\item \(S\to\eps\): generates \(\eps\).
+\end{itemize}
+Therefore,
+\[
+\Lg=\{0^m:m\ge 1\}\cup\{1^n:n\ge 1\}\cup\{0^m1^n:m\ge 1,n\ge 1\}\cup\{\eps\}.
+\]
+But \(\{0^m:m\ge 1\}\cup\{1^n:n\ge 1\}\cup\{0^m1^n:m\ge 1,n\ge 1\}\) is exactly the set of all strings in \(\{0\}^*\{1\}^*\) that are nonempty and do not contain both a \(1\) followed by a \(0\). In other words,
+\[
+\Lg=\{0^m1^n:m,n\ge 0\}\setminus\{0^m1^n:m\ge 0,n\ge 0\text{ with }m=0,n=0\text{?}\}
+\]
+Let us be precise. The set \(\{0^m1^n:m,n\ge 0\}\) includes \(\eps\) (when \(m=n=0\)), \(0^m\) (when \(n=0\)), \(1^n\) (when \(m=0\)), and \(0^m1^n\) with both positive. That is exactly the set of all strings of the form \(0^*1^*\). So
+\[
+\Lg=\{0^m1^n:m,n\ge 0\}.
+\]
+Indeed, every string of the form \(0^m1^n\) with \(m,n\ge 0\) is generated:
+\begin{itemize}
+\item If \(m=n=0\): \(S\to\eps\).
+\item If \(m\ge 1\), \(n=0\): use \(S\to AX\) (if \(m\ge 2\)) or \(S\to0\) (if \(m=1\)).
+\item If \(m=0\), \(n\ge 1\): use \(S\to BY\) (if \(n\ge 2\)) or \(S\to1\) (if \(n=1\)).
+\item If \(m\ge 1\), \(n\ge 1\): use \(S\to XY\).
+\end{itemize}
+Thus
+\[
+\Lg=\{0^m1^n:m,n\ge 0\}.
+\]
+This is exactly the language \(R\) of Question 5.
+
+\paragraph{Second inclusion: \(\{0^m1^n:m,n\ge 0\}\subseteq\Lg\).}
+
+We have just shown the constructions. Formally, for any \(m,n\ge 0\):
+\begin{itemize}
+\item If \(m=n=0\), \(S\Rightarrow\eps\).
+\item If \(m\ge 1\), \(n=0\): if \(m=1\), \(S\Rightarrow0\); if \(m\ge 2\), \(S\Rightarrow AX\Rightarrow^*0\cdot0^{m-1}=0^m\).
+\item If \(m=0\), \(n\ge 1\): if \(n=1\), \(S\Rightarrow1\); if \(n\ge 2\), \(S\Rightarrow BY\Rightarrow^*1\cdot1^{n-1}=1^n\).
+\item If \(m\ge 1\), \(n\ge 1\): \(S\Rightarrow XY\Rightarrow^*0^m1^n\).
+\end{itemize}
+Hence every string in \(\{0^m1^n:m,n\ge 0\}\) is in \(\Lg\).
+
+Therefore,
+\[
+\boxed{\Lg=\{0^m1^n:m,n\ge 0\}.}
+\]
+
+\subsection*{(c) Five strings in \(\Lg\) of length greater than three, and a derivation}
+
+Five different strings in \(\Lg\) of length \(>3\):
+\[
+0000,\quad 1111,\quad 0001,\quad 0111,\quad 0011.
+\]
+All have length at least \(4\) and belong to \(\{0^m1^n:m,n\ge 0\}\).
+
+\paragraph{Derivation of \(0011\).}
+\[
+S\Rightarrow XY\Rightarrow AX\,Y\Rightarrow 0X\,Y\Rightarrow 00\,Y\Rightarrow 00BY\Rightarrow 001Y\Rightarrow 0011.
+\]
+More explicitly:
+\[
+S\Rightarrow XY\Rightarrow AXY\Rightarrow 0XY\Rightarrow 0AXY\Rightarrow 00XY\Rightarrow 00BY\Rightarrow 001Y\Rightarrow 0011.
+\]
+Check: \(X\Rightarrow AX\Rightarrow0X\Rightarrow00\), \(Y\Rightarrow BY\Rightarrow1Y\Rightarrow11\). Thus \(S\Rightarrow XY\Rightarrow^*00\,11=0011\).
+
+\section*{Question 3: CYK tables and supporting witnesses}
+
+We use the CYK table-filling method for \(G_2\) on \(w_1=001\) and \(w_2=10\). We use 1-based indexing: \(w=a_1a_2\cdots a_n\), and cell \((i,j)\) with \(i\le j\) contains the set of nonterminals \(N\) such that \(N\Rightarrow^*a_i\cdots a_j\).
+
+\subsection*{(a) Complete CYK tables}
+
+\paragraph{Input \(w_1=001\) (\(a_1=0\), \(a_2=0\), \(a_3=1\)).}
+
+\emph{Length 1 cells.}
+\begin{itemize}
+\item \((1,1)\): terminals \(0\). Which nonterminals derive \(0\)? \(S\to0\), \(X\to0\), \(A\to0\). So \(V_{1,1}=\{S,X,A\}\).
+\item \((2,2)\): terminal \(0\). Similarly \(V_{2,2}=\{S,X,A\}\).
+\item \((3,3)\): terminal \(1\). Which nonterminals derive \(1\)? \(S\to1\), \(Y\to1\), \(B\to1\). So \(V_{3,3}=\{S,Y,B\}\).
+\end{itemize}
+
+\emph{Length 2 cells.}
+\begin{itemize}
+\item \((1,2)\): substrings \(a_1a_2=00\). Possible splits: \((1,1)(2,2)\). We need productions \(N\to N_1N_2\) with \(N_1\in V_{1,1}=\{S,X,A\}\), \(N_2\in V_{2,2}=\{S,X,A\}\).
+\begin{itemize}
+\item \(S\to XY\): need \(X\in V_{1,1}\) (yes) and \(Y\in V_{2,2}\) (no, \(Y\notin\{S,X,A\}\)).
+\item \(S\to AX\): need \(A\in V_{1,1}\) (yes) and \(X\in V_{2,2}\) (yes). So \(S\in V_{1,2}\).
+\item \(S\to BY\): need \(B\in V_{1,1}\) (no).
+\item \(X\to AX\): need \(A\in V_{1,1}\) (yes) and \(X\in V_{2,2}\) (yes). So \(X\in V_{1,2}\).
+\item \(Y\to BY\): need \(B\in V_{1,1}\) (no).
+\end{itemize}
+Thus \(V_{1,2}=\{S,X\}\). (Note: \(A\) and \(B\) have no productions with right-hand side, so they are never introduced by binary productions.)
+
+\item \((2,3)\): substring \(a_2a_3=01\). Split \((2,2)(3,3)\). \(V_{2,2}=\{S,X,A\}\), \(V_{3,3}=\{S,Y,B\}\).
+\begin{itemize}
+\item \(S\to XY\): need \(X\in V_{2,2}\) (yes) and \(Y\in V_{3,3}\) (yes). So \(S\in V_{2,3}\).
+\item \(S\to AX\): need \(A\in V_{2,2}\) (yes) and \(X\in V_{3,3}\) (no, \(X\notin\{S,Y,B\}\)).
+\item \(S\to BY\): need \(B\in V_{2,2}\) (no).
+\item \(X\to AX\): need \(A\in V_{2,2}\) (yes) and \(X\in V_{3,3}\) (no).
+\item \(Y\to BY\): need \(B\in V_{2,2}\) (no).
+\end{itemize}
+Thus \(V_{2,3}=\{S\}\).
+
+\end{itemize}
+
+\emph{Length 3 cell.}
+\begin{itemize}
+\item \((1,3)\): substring \(001\). Splits: \((1,1)(2,3)\) and \((1,2)(3,3)\).
+\begin{itemize}
+\item Split \((1,1)(2,3)\): \(V_{1,1}=\{S,X,A\}\), \(V_{2,3}=\{S\}\).
+\begin{itemize}
+\item \(S\to XY\): need \(X\in V_{1,1}\) (yes) and \(Y\in V_{2,3}\) (no).
+\item \(S\to AX\): need \(A\in V_{1,1}\) (yes) and \(X\in V_{2,3}\) (no).
+\item \(S\to BY\): need \(B\in V_{1,1}\) (no).
+\item \(X\to AX\): need \(A\in V_{1,1}\) (yes) and \(X\in V_{2,3}\) (no).
+\item \(Y\to BY\): need \(B\in V_{1,1}\) (no).
+\end{itemize}
+No contribution.
+\item Split \((1,2)(3,3)\): \(V_{1,2}=\{S,X\}\), \(V_{3,3}=\{S,Y,B\}\).
+\begin{itemize}
+\item \(S\to XY\): need \(X\in V_{1,2}\) (yes) and \(Y\in V_{3,3}\) (yes). So \(S\in V_{1,3}\).
+\item \(S\to AX\): need \(A\in V_{1,2}\) (no).
+\item \(S\to BY\): need \(B\in V_{1,2}\) (no).
+\item \(X\to AX\): need \(A\in V_{1,2}\) (no).
+\item \(Y\to BY\): need \(B\in V_{1,2}\) (no).
+\end{itemize}
+Thus \(V_{1,3}=\{S\}\).
+\end{itemize}
+\end{itemize}
+
+\paragraph{CYK table for \(w_1=001\):}
+\[
+\begin{array}{c|ccc}
+ & 1 & 2 & 3\\\hline
+1 & \{S,X,A\} & \{S,X\} & \{S\}\\
+2 & & \{S,X,A\} & \{S\}\\
+3 & & & \{S,Y,B\}
+\end{array}
+\]
+
+\paragraph{Input \(w_2=10\) (\(a_1=1\), \(a_2=0\)).}
+
+\emph{Length 1 cells.}
+\begin{itemize}
+\item \((1,1)\): terminal \(1\). \(V_{1,1}=\{S,Y,B\}\).
+\item \((2,2)\): terminal \(0\). \(V_{2,2}=\{S,X,A\}\).
+\end{itemize}
+
+\emph{Length 2 cell.}
+\begin{itemize}
+\item \((1,2)\): substring \(10\). Split \((1,1)(2,2)\). \(V_{1,1}=\{S,Y,B\}\), \(V_{2,2}=\{S,X,A\}\).
+\begin{itemize}
+\item \(S\to XY\): need \(X\in V_{1,1}\) (no, \(X\notin\{S,Y,B\}\)).
+\item \(S\to AX\): need \(A\in V_{1,1}\) (no).
+\item \(S\to BY\): need \(B\in V_{1,1}\) (yes) and \(Y\in V_{2,2}\) (no, \(Y\notin\{S,X,A\}\)).
+\item \(X\to AX\): need \(A\in V_{1,1}\) (no).
+\item \(Y\to BY\): need \(B\in V_{1,1}\) (yes) and \(Y\in V_{2,2}\) (no).
+\end{itemize}
+No production applies. Thus \(V_{1,2}=\varnothing\).
+\end{itemize}
+
+\paragraph{CYK table for \(w_2=10\):}
+\[
+\begin{array}{c|cc}
+ & 1 & 2\\\hline
+1 & \{S,Y,B\} & \varnothing\\
+2 & & \{S,X,A\}
+\end{array}
+\]
+
+\subsection*{(b) Witnesses for non-base cells}
+
+\paragraph{For \(w_1=001\).}
+\begin{itemize}
+\item Cell \((1,2)=\{S,X\}\): split at \(k=1\). 
+\begin{itemize}
+\item \(S\in V_{1,2}\) is justified by \(S\to AX\) with \(A\in V_{1,1}=\{S,X,A\}\) and \(X\in V_{2,2}=\{S,X,A\}\).
+\item \(X\in V_{1,2}\) is justified by \(X\to AX\) with \(A\in V_{1,1}\) and \(X\in V_{2,2}\).
+\end{itemize}
+\item Cell \((2,3)=\{S\}\): split at \(k=2\). \(S\in V_{2,3}\) is justified by \(S\to XY\) with \(X\in V_{2,2}=\{S,X,A\}\) and \(Y\in V_{3,3}=\{S,Y,B\}\).
+\item Cell \((1,3)=\{S\}\): split at \(k=2\). \(S\in V_{1,3}\) is justified by \(S\to XY\) with \(X\in V_{1,2}=\{S,X\}\) and \(Y\in V_{3,3}=\{S,Y,B\}\).
+\end{itemize}
+
+\paragraph{For \(w_2=10\).}
+The only non-base cell is \((1,2)=\varnothing\), so there are no nonterminals in a non-base cell to justify.
+
+\subsection*{(c) Membership decisions}
+
+\begin{itemize}
+\item For \(w_1=001\): \(S\in V_{1,3}\), so \(001\in\Lg\). This agrees with Question 2, since \(001=0^21^1\) with \(m=2\ge 0\), \(n=1\ge 0\).
+\item For \(w_2=10\): \(S\notin V_{1,2}\) (the cell is empty), so \(10\notin\Lg\). This agrees with Question 2, since \(10\) is not of the form \(0^m1^n\) (it has a \(1\) before a \(0\)).
+\end{itemize}
+
+\section*{Question 4: Diagnosing a CYK argument}
+
+For input \(10\), a proposed solution enters \(\{S,Y,B\}\) and \(\{S,X,A\}\) in the two base cells, then enters \(S\) in the length-two cell citing \(S\to XY\), and concludes \(10\in\Lg\).
+
+\subsection*{(a) First unjustified inference}
+
+The first unjustified inference is entering \(S\) in the length-two cell \((1,2)\) citing \(S\to XY\). The production \(S\to XY\) requires an \(X\) in the first cell and a \(Y\) in the second cell. The first base cell \((1,1)\) for terminal \(1\) is \(\{S,Y,B\}\), which does \emph{not} contain \(X\). The second base cell \((2,2)\) for terminal \(0\) is \(\{S,X,A\}\), which does \emph{not} contain \(Y\). Since neither \(X\in V_{1,1}\) nor \(Y\in V_{2,2}\) holds, the production \(S\to XY\) cannot justify \(S\in V_{1,2}\). Indeed, no production applies at all, so the correct entry is \(\varnothing\), not \(\{S\}\).
+
+\subsection*{(b) Correct length-two cell and membership decision}
+
+The correct length-two cell for \(10\) is
+\[
+V_{1,2}=\varnothing.
+\]
+Therefore \(S\notin V_{1,2}\), and \(10\notin\Lg\). This agrees with Question 3, where the same table was obtained, and with Question 2, since \(10\) is not of the form \(0^m1^n\).
+
+\section*{Question 5: Two descriptions of a related language}
+
+Let \(R=\{0^m1^n:m,n\ge 0\}\).
+
+\subsection*{(a) A CFG for \(R\) structurally different from \(G_2\)}
+
+Consider the grammar \(G_R\) with start symbol \(S\):
+\[
+S\to 0S\mid S1\mid\eps.
+\]
+Equivalently, we may write
+\[
+S\to 0S\mid T,\qquad T\to 1T\mid\eps,
+\]
+which makes the two phases explicit. The first form is already a valid CFG.
+
+\paragraph{Language of \(G_R\).} We claim \(L(G_R)=R=\{0^m1^n:m,n\ge 0\}\).
+
+\begin{itemize}
+\item \emph{Soundness:} Every production preserves the property that the string is of the form \(0^*1^*\). The base \(S\to\eps\) gives \(\eps\). If \(S\Rightarrow^*0^m1^n\), then \(0S\Rightarrow^*0^{m+1}1^n\) and \(S1\Rightarrow^*0^m1^{n+1}\). Hence every generated string is in \(R\).
+\item \emph{Completeness:} For \(m,n\ge 0\), apply \(S\to 0S\) exactly \(m\) times, then \(S\to S1\) exactly \(n\) times, then \(S\to\eps\):
+\[
+S\Rightarrow^*0^mS1^n\Rightarrow 0^m1^n.
+\]
+Thus every string in \(R\) is generated.
+\end{itemize}
+Therefore \(L(G_R)=R\).
+
+This grammar is structurally different from \(G_2\): it uses a single nonterminal with left-recursive and right-recursive productions and no separate nonterminals for the \(0\)-phase and \(1\)-phase, whereas \(G_2\) uses several nonterminals (\(X,Y,A,B\)) and a start symbol with multiple binary productions.
+
+\subsection*{(b) Phase-based PDA for \(R\)}
+
+We design a PDA \(M=(Q,\Sigma,\Gamma,\delta,q_0,Z_0,F)\) with:
+\begin{itemize}
+\item \(Q=\{q_0,q_1,q_f\}\) (start, \(0\)-phase, \(1\)-phase/accept),
+\item \(\Sigma=\{0,1\}\),
+\item \(\Gamma=\{Z_0\}\) (the stack alphabet; the stack is not used for counting),
+\item \(q_0\) initial, \(Z_0\) initial stack symbol,
+\item \(F=\{q_f\}\).
+\end{itemize}
+The transitions are:
+\begin{align*}
+\delta(q_0,0,Z_0)&=\{(q_0,Z_0)\},\\
+\delta(q_0,1,Z_0)&=\{(q_1,Z_0)\},\\
+\delta(q_0,\eps,Z_0)&=\{(q_f,Z_0)\},\\
+\delta(q_1,1,Z_0)&=\{(q_1,Z_0)\},\\
+\delta(q_1,\eps,Z_0)&=\{(q_f,Z_0)\}.
+\end{align*}
+All other transitions are empty (we may also allow \(\eps\)-transitions from \(q_0\) to \(q_1\) to switch phases before reading a \(1\), but the above suffices for acceptance by final state).
+
+\paragraph{Phase switch.} The PDA starts in \(q_0\), the \(0\)-phase. It reads any number of \(0\)'s, staying in \(q_0\). On reading the first \(1\), it moves to \(q_1\), the \(1\)-phase. In \(q_1\), it reads any number of \(1\)'s. It may accept at any point by moving to \(q_f\) on an \(\eps\)-transition, which corresponds to the end of the input. The \(\eps\)-transition from \(q_0\) to \(q_f\) handles the case where the input has no \(1\)'s (including the empty string).
+
+\paragraph{Does the stack need to change?} No. The language \(R\) does not require matching counts of \(0\)'s and \(1\)'s, so the stack is not needed for counting. The stack remains \(Z_0\) throughout; the PDA is essentially a finite automaton with an unused stack. The phase structure is encoded in the control states, not in the stack. Thus the stack does not change.
+
+\paragraph{Acceptance.} A string \(0^m1^n\) is accepted by reading \(m\) \(0\)'s in \(q_0\), moving to \(q_1\) on the first \(1\) (if \(n\ge 1\)), reading the remaining \(n-1\) \(1\)'s in \(q_1\), and taking the \(\eps\)-transition to \(q_f\). If \(n=0\), the PDA reads \(m\) \(0\)'s in \(q_0\) and takes the \(\eps\)-transition to \(q_f\). The empty string is accepted immediately via the \(\eps\)-transition from \(q_0\) to \(q_f\). Conversely, any accepting computation reads a string of the form \(0^*1^*\). Hence \(L(M)=R\).
+
+\subsection*{(c) Membership of \(001\), \(0011\), and \(0101\) in \(R\) and \(K\)}
+
+\[
+\begin{array}{c|cc}
+\text{String} & \in R? & \in K?\\\hline
+001 & \text{yes }(0^21^1) & \text{no}\\
+0011 & \text{yes }(0^21^2) & \text{yes }(n=2)\\
+0101 & \text{no} & \text{no}
+\end{array}
+\]
+
+\paragraph{Verification.}
+\begin{itemize}
+\item \(001=0^21^1\in R\). Our CFG \(G_R\) generates it via \(S\Rightarrow0S\Rightarrow00S\Rightarrow00S1\Rightarrow001\). Our PDA reads \(0,0\) in \(q_0\), moves to \(q_1\) on \(1\), and accepts. It is not in \(K\) because the numbers of \(0\)'s and \(1\)'s differ; the grammar for \(K\) generates only \(0^n1^n\), and the CYK table for \(G_2\) (Question 3) also gives \(001\in\Lg\) but \(K\) is a different language.
+\item \(0011=0^21^2\in R\). \(G_R\): \(S\Rightarrow0S\Rightarrow00S\Rightarrow00S1\Rightarrow00S11\Rightarrow0011\). PDA: reads \(00\) in \(q_0\), moves to \(q_1\) on the first \(1\), reads the second \(1\), accepts. It is in \(K\) with \(n=2\), as shown in Question 1(b).
+\item \(0101\notin R\) because it has a \(1\) followed by a \(0\), violating the form \(0^*1^*\). \(G_R\) cannot generate it (the first phase only produces \(0\)'s, and once a \(1\) is produced, no more \(0\)'s can appear). The PDA cannot accept it: after reading the first \(1\) it is in \(q_1\), and there is no transition on \(0\) from \(q_1\). It is also not in \(K\), since it is not of the form \(0^n1^n\).
+\end{itemize}
+
+All constructions agree with these decisions.
+
+\end{document}

@@ -1,0 +1,351 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{automata,positioning,arrows.meta}
+
+\newcommand{\Lang}[1]{\mathcal{L}(#1)}
+\newcommand{\derives}{\Rightarrow}
+\newcommand{\derivesstar}{\Rightarrow^{*}}
+
+\title{Midterm II: Grammars, Parsing, and Pushdown Automata \\ \large Complete Solutions}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\hrule
+\section*{Question 1. Classifying and generating a language (18 points)}
+
+Let $K=\{0^n1^n:n\ge 0\}$ over $\{0,1\}$.
+
+\subsection*{(a) Is $K$ regular?}
+
+\textbf{No, $K$ is not regular.}
+
+\textbf{Justification (pumping lemma).} Suppose $K$ were regular with pumping length $p$. Take $s=0^p1^p\in K$, $|s|=2p\ge p$. Any decomposition $s=xyz$ with $|xy|\le p$ and $|y|\ge 1$ has $y=0^t$ with $t\ge 1$ (the block $xy$ lies in the initial run of $0$'s). Then $xy^0z=0^{p-t}1^p\notin K$ since $p-t\neq p$, contradicting the pumping lemma. Hence $K$ is not regular. $\square$
+
+\subsection*{(b) Context-free grammar for $K$ and derivation of $0011$.}
+
+\textbf{Grammar.} Using the recursive design approach, we want a grammar whose recursive production adds a matched $0$ on the left and $1$ on the right, with a base case for $\varepsilon$ (since $n=0$ is allowed):
+\[
+G_K:\quad S \;\to\; 0S1 \mid \varepsilon.
+\]
+
+\textbf{Derivation of $0011$.}
+\[
+S \;\derives\; 0S1 \;\derives\; 0(0S1)1 \;=\; 00S11 \;\derives\; 00\varepsilon11 \;=\; 0011.
+\]
+In tree form: the root $S$ uses $S\to0S1$; its child $S$ again uses $S\to0S1$; the innermost $S$ uses $S\to\varepsilon$.
+
+\textbf{Why the grammar generates exactly $K$.}
+\begin{itemize}
+\item \emph{Soundness} ($\Lang{G_K}\subseteq K$): Every sentential form derivable from $S$ has the shape $0^k S 1^k$ for some $k\ge 0$ (proved by induction on the number of recursive steps: the base case is $S$ itself with $k=0$; each application of $S\to0S1$ increases $k$ by $1$). A terminal string is obtained only by applying $S\to\varepsilon$, giving $0^k1^k\in K$. Hence every generated word is in $K$.
+\item \emph{Completeness} ($K\subseteq\Lang{G_K}$): For any $n\ge 0$, apply $S\to0S1$ exactly $n$ times to obtain $0^nS1^n$, then apply $S\to\varepsilon$ to obtain $0^n1^n$. Hence every word of $K$ is generated.
+\end{itemize}
+Thus $\Lang{G_K}=K$.
+
+\subsection*{(c) Membership of $001$ and $0011$.}
+
+\begin{itemize}
+\item $001\notin K$: the numbers of $0$'s and $1$'s differ ($2\neq 1$).
+\item $0011\in K$: it is $0^21^2$, with equal counts ($n=2$).
+\end{itemize}
+
+\textbf{Consistency with (a) and (b).} Part (a) shows $K$ is not regular, so no finite automaton or regular expression can recognize it. Part (b) gives a context-free grammar that generates exactly $K$; this is consistent because context-free grammars are strictly more powerful than finite automata (every regular language is context-free, but not conversely). The grammar's derivation of $0011$ (part b) and its inability to derive $001$ (which would require a mismatch between the counts, impossible since each recursive step adds one $0$ and one $1$) both agree with the membership decisions.
+
+\hrule
+\section*{Question 2. Interpreting a grammar (22 points)}
+
+Consider
+\[
+\begin{aligned}
+S &\to XY \mid AX \mid BY \mid 0 \mid 1 \mid \varepsilon,\\
+X &\to AX \mid 0, \qquad Y \to BY \mid 1,\\
+A &\to 0, \qquad B \to 1.
+\end{aligned}
+\]
+
+\subsection*{(a) Is $G_2$ in Chomsky Normal Form (with the standard start-symbol $\varepsilon$-exception)?}
+
+\textbf{No.} Chomsky Normal Form requires every production to be of the form $A\to BC$ (two nonterminals) or $A\to a$ (a single terminal), with the only permitted exception being $S\to\varepsilon$ when $S$ is the start symbol and $S$ does not appear on the right-hand side of any production.
+
+$G_2$ violates CNF in several ways:
+\begin{itemize}
+\item The production $S\to\varepsilon$ is permitted only under the start-symbol exception; however, $S$ \emph{does} appear on the right-hand side of no production here, so this particular production is allowed by the exception. (It is not the source of the failure.)
+\item $S\to XY$, $S\to AX$, $S\to BY$ are of the form $A\to BC$ and are CNF-compatible.
+\item But $X\to AX$ has a right-hand side of length $2$ consisting of two nonterminals, which \emph{is} CNF-compatible ($A\to BC$ with $B=A$, $C=X$). Similarly $Y\to BY$ is CNF-compatible.
+\item The real violations are the \emph{unit} and \emph{mixed} issues: the grammar contains no unit productions of the form $A\to B$ here, but the productions $S\to0$, $S\to1$, $X\to0$, $Y\to1$, $A\to0$, $B\to1$ are all of the form $A\to a$ and are CNF-compatible. 
+\end{itemize}
+Re-examining carefully: the productions $S\to XY$, $S\to AX$, $S\to BY$, $X\to AX$, $Y\to BY$ all have exactly two nonterminals on the right; the productions $S\to0$, $S\to1$, $X\to0$, $Y\to1$, $A\to0$, $B\to1$ all have exactly one terminal; and $S\to\varepsilon$ is the permitted start-symbol exception (since $S$ never appears on any right-hand side). Therefore, \emph{under the standard start-symbol $\varepsilon$-exception}, every production of $G_2$ conforms to CNF.
+
+\textbf{Conclusion: Yes, $G_2$ is in Chomsky Normal Form if the standard start-symbol $\varepsilon$-exception is allowed.} (Without that exception, the production $S\to\varepsilon$ would violate strict CNF.)
+
+\subsection*{(b) Description of $L(G_2)$ in English and set notation.}
+
+\textbf{Claim.} $L(G_2)=\{0^m1^n : m,n\ge 0,\ m+n\ge 1\}\cup\{\varepsilon\}$, i.e.\ all strings of the form $0^m1^n$ with $m,n\ge 0$ (including $\varepsilon$). Equivalently, $L(G_2)=0^*1^*$.
+
+\textbf{Justification.}
+
+\emph{Direction 1: $L(G_2)\subseteq 0^*1^*$.} We show by induction that every sentential form derivable from $S$ that is a concatenation of terminal-and-nonterminal blocks can only produce strings of the form $0^*1^*$. More directly, analyze the possible derivations:
+\begin{itemize}
+\item $S\to\varepsilon$ gives $\varepsilon\in0^*1^*$.
+\item $S\to0$ and $S\to1$ give $0,1\in0^*1^*$.
+\item $S\to XY$: $X$ generates strings of the form $0^+$ (since $X\to AX\mid0$ and $A\to0$ yield one or more $0$'s), and $Y$ generates strings of the form $1^+$ (since $Y\to BY\mid1$ and $B\to1$ yield one or more $1$'s). Hence $XY$ yields $0^+1^+\subseteq0^*1^*$.
+\item $S\to AX$: $A\to0$ gives a single $0$, and $X$ gives $0^+$; concatenation gives $0^+\subseteq0^*1^*$.
+\item $S\to BY$: $B\to1$ gives a single $1$, and $Y$ gives $1^+$; concatenation gives $1^+\subseteq0^*1^*$.
+\end{itemize}
+In every case the derived terminal string has all $0$'s before all $1$'s, so it lies in $0^*1^*$.
+
+\emph{Direction 2: $0^*1^*\subseteq L(G_2)$.} Let $w=0^m1^n$ with $m,n\ge0$.
+\begin{itemize}
+\item If $m=n=0$: $w=\varepsilon$, generated by $S\to\varepsilon$.
+\item If $m\ge1$ and $n=0$: $w=0^m$. For $m=1$, use $S\to0$. For $m\ge2$, use $S\to AX$: $A\to0$ gives the first $0$, and $X\derivesstar 0^{m-1}$ (by applying $X\to AX$ exactly $m-2$ times, then $X\to0$, with each $A\to0$).
+\item If $m=0$ and $n\ge1$: $w=1^n$. For $n=1$, use $S\to1$. For $n\ge2$, use $S\to BY$: $B\to1$ gives the first $1$, and $Y\derivesstar 1^{n-1}$.
+\item If $m\ge1$ and $n\ge1$: use $S\to XY$, where $X\derivesstar 0^m$ and $Y\derivesstar 1^n$.
+\end{itemize}
+Hence every $0^m1^n$ is generated, so $0^*1^*\subseteq L(G_2)$.
+
+Therefore $L(G_2)=0^*1^*=\{0^m1^n:m,n\ge0\}$.
+
+\subsection*{(c) Five strings in $L(G_2)$ of length $>3$, and a derivation for one.}
+
+Since $L(G_2)=0^*1^*$, any string of $0$'s followed by $1$'s of length $>3$ qualifies. Five examples:
+\[
+0000,\quad 0001,\quad 0011,\quad 0111,\quad 1111.
+\]
+
+\textbf{Derivation of $0011$:}
+\[
+S \;\derives\; XY \;\derives\; AX\,Y \;\derives\; 0X\,Y \;\derives\; 00\,Y \;\derives\; 00\,BY \;\derives\; 001\,Y \;\derives\; 0011.
+\]
+Step by step:
+\begin{itemize}
+\item $S\to XY$.
+\item $X\to AX$, then $A\to0$, giving $X\derives 0X$; so $XY\derives 0XY$.
+\item $X\to0$, so $0XY\derives 00Y$.
+\item $Y\to BY$, then $B\to1$, giving $Y\derives1Y$; so $00Y\derives001Y$.
+\item $Y\to1$, so $001Y\derives0011$.
+\end{itemize}
+Hence $S\derivesstar0011$.
+
+\hrule
+\section*{Question 3. CYK tables and supporting witnesses (28 points)}
+
+We use the CYK table-filling method for $G_2$ on $w_1=001$ and $w_2=10$.
+
+\textbf{Indexing convention.} Write $w=a_1a_2\cdots a_n$. Let $V[i,j]$ denote the set of nonterminals deriving the substring $a_i\cdots a_j$ (with $1\le i\le j\le n$). Base cells are $V[i,i]$; longer cells are $V[i,j]$ with $j>i$, computed by trying all splits $k$ with $i\le k<j$ and all productions $A\to BC$ with $B\in V[i,k]$, $C\in V[k+1,j]$.
+
+\subsection*{(a) Complete CYK tables.}
+
+\paragraph{Input $w_1=001$ ($n=3$).}
+
+Base cells (length $1$):
+\begin{itemize}
+\item $V[1,1]$ for symbol $0$: which nonterminals produce $0$? $S\to0$, $X\to0$, $A\to0$. So $V[1,1]=\{S,X,A\}$.
+\item $V[2,2]$ for symbol $0$: same, $V[2,2]=\{S,X,A\}$.
+\item $V[3,3]$ for symbol $1$: $S\to1$, $Y\to1$, $B\to1$. So $V[3,3]=\{S,Y,B\}$.
+\end{itemize}
+
+Length-$2$ cells:
+\begin{itemize}
+\item $V[1,2]$ for $a_1a_2=00$. Splits: $k=1$: $V[1,1]=\{S,X,A\}$, $V[2,2]=\{S,X,A\}$. Which $A\to BC$ have $B,C\in\{S,X,A\}$? 
+  \begin{itemize}
+  \item $S\to AX$: needs $A\in V[1,1]$ (yes) and $X\in V[2,2]$ (yes). So $S$ enters.
+  \item $S\to XY$: needs $X$ and $Y$; $Y\notin\{S,X,A\}$, no.
+  \item $S\to BY$: needs $B$ and $Y$; neither present.
+  \item $X\to AX$: needs $A$ and $X$; both present. So $X$ enters.
+  \item $Y\to BY$: needs $B$ and $Y$; not present.
+  \end{itemize}
+  Thus $V[1,2]=\{S,X\}$.
+\item $V[2,3]$ for $a_2a_3=01$. Split $k=2$: $V[2,2]=\{S,X,A\}$, $V[3,3]=\{S,Y,B\}$. Check productions:
+  \begin{itemize}
+  \item $S\to XY$: $X\in V[2,2]$ (yes), $Y\in V[3,3]$ (yes). So $S$ enters.
+  \item $S\to AX$: $A\in V[2,2]$ (yes), $X\in V[3,3]$? $X\notin\{S,Y,B\}$, no.
+  \item $S\to BY$: $B\in V[2,2]$? $B\notin\{S,X,A\}$, no.
+  \item $X\to AX$: $A$ present in left, $X$ not in right, no.
+  \item $Y\to BY$: $B$ not in left, no.
+  \end{itemize}
+  Thus $V[2,3]=\{S\}$.
+\end{itemize}
+
+Length-$3$ cell:
+\begin{itemize}
+\item $V[1,3]$ for $001$. Splits:
+  \begin{itemize}
+  \item $k=1$: $V[1,1]=\{S,X,A\}$, $V[2,3]=\{S\}$. Check $A\to BC$ with $B\in\{S,X,A\}$, $C\in\{S\}$:
+    \begin{itemize}
+    \item $S\to AX$: $A$ in left (yes), $X$ in right? $X\notin\{S\}$, no.
+    \item $S\to XY$: $X$ in left, $Y$ in right? no.
+    \item $S\to BY$: $B$ in left? no.
+    \item $X\to AX$: $A$ in left, $X$ in right? no.
+    \item $Y\to BY$: $B$ in left? no.
+    \end{itemize}
+    Nothing.
+  \item $k=2$: $V[1,2]=\{S,X\}$, $V[3,3]=\{S,Y,B\}$. Check:
+    \begin{itemize}
+    \item $S\to XY$: $X\in\{S,X\}$ (yes), $Y\in\{S,Y,B\}$ (yes). So $S$ enters.
+    \item $S\to AX$: $A\in\{S,X\}$? no.
+    \item $S\to BY$: $B\in\{S,X\}$? no.
+    \item $X\to AX$: $A\in\{S,X\}$? no.
+    \item $Y\to BY$: $B\in\{S,X\}$? no.
+    \end{itemize}
+    So $S$ is added.
+  \end{itemize}
+  Thus $V[1,3]=\{S\}$.
+\end{itemize}
+
+\textbf{CYK table for $001$:}
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{c|ccc}
+\toprule
+$j\backslash i$ & $1$ & $2$ & $3$ \\
+\midrule
+$1$ & $\{S,X,A\}$ & & \\
+$2$ & $\{S,X\}$ & $\{S,X,A\}$ & \\
+$3$ & $\{S\}$ & $\{S\}$ & $\{S,Y,B\}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+(The entry in row $j$, column $i$ is $V[i,j]$.)
+
+\paragraph{Input $w_2=10$ ($n=2$).}
+
+Base cells:
+\begin{itemize}
+\item $V[1,1]$ for $1$: $S\to1$, $Y\to1$, $B\to1$. So $V[1,1]=\{S,Y,B\}$.
+\item $V[2,2]$ for $0$: $S\to0$, $X\to0$, $A\to0$. So $V[2,2]=\{S,X,A\}$.
+\end{itemize}
+
+Length-$2$ cell $V[1,2]$ for $10$. Split $k=1$: left $=\{S,Y,B\}$, right $=\{S,X,A\}$. Check productions:
+\begin{itemize}
+\item $S\to XY$: need $X$ in left? $X\notin\{S,Y,B\}$, no.
+\item $S\to AX$: need $A$ in left? $A\notin\{S,Y,B\}$, no.
+\item $S\to BY$: need $B\in\{S,Y,B\}$ (yes), $Y\in\{S,X,A\}$? $Y\notin\{S,X,A\}$, no.
+\item $X\to AX$: need $A\in\{S,Y,B\}$? no.
+\item $Y\to BY$: need $B\in\{S,Y,B\}$ (yes), $Y\in\{S,X,A\}$? no.
+\end{itemize}
+So nothing enters; $V[1,2]=\varnothing$.
+
+\textbf{CYK table for $10$:}
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{c|cc}
+\toprule
+$j\backslash i$ & $1$ & $2$ \\
+\midrule
+$1$ & $\{S,Y,B\}$ & \\
+$2$ & $\varnothing$ & $\{S,X,A\}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{(b) Witnesses for non-base cells.}
+
+\paragraph{For $w_1=001$.}
+\begin{itemize}
+\item $V[1,2]=\{S,X\}$: witnesses are split $k=1$; $S\to AX$ with $A\in V[1,1]$, $X\in V[2,2]$; and $X\to AX$ with $A\in V[1,1]$, $X\in V[2,2]$.
+\item $V[2,3]=\{S\}$: witness is split $k=2$; $S\to XY$ with $X\in V[2,2]$, $Y\in V[3,3]$.
+\item $V[1,3]=\{S\}$: witness is split $k=2$; $S\to XY$ with $X\in V[1,2]=\{S,X\}$ (specifically $X$), $Y\in V[3,3]=\{S,Y,B\}$ (specifically $Y$).
+\end{itemize}
+
+\paragraph{For $w_2=10$.} There are no non-base entries ($V[1,2]=\varnothing$), so no witnesses are needed.
+
+\subsection*{(c) Membership decisions and reconciliation.}
+
+\begin{itemize}
+\item $001\in L(G_2)$: the top cell $V[1,3]$ contains $S$, so $S\derivesstar001$. This agrees with $L(G_2)=0^*1^*$ since $001=0^21^1\in0^*1^*$.
+\item $10\notin L(G_2)$: the top cell $V[1,2]=\varnothing$ does not contain $S$, so $S$ cannot derive $10$. This agrees with $L(G_2)=0^*1^*$ since $10$ has a $1$ before a $0$ and hence is not of the form $0^*1^*$.
+\end{itemize}
+
+\hrule
+\section*{Question 4. Diagnosing a CYK argument (14 points)}
+
+For input $10$, the proposed solution enters $\{S,Y,B\}$ and $\{S,X,A\}$ in the two base cells, then enters $S$ in the length-two cell, citing $S\to XY$, and concludes $10\in L(G_2)$.
+
+\subsection*{(a) First unjustified inference.}
+
+The base cells are correct: $V[1,1]=\{S,Y,B\}$ for symbol $1$, and $V[2,2]=\{S,X,A\}$ for symbol $0$. The \emph{first unjustified inference} is entering $S$ in the length-two cell $V[1,2]$ citing $S\to XY$.
+
+\textbf{Why it is unjustified.} The production $S\to XY$ requires the left part to derive a string from $X$ and the right part from $Y$. With the only split $k=1$, we would need $X\in V[1,1]=\{S,Y,B\}$ and $Y\in V[2,2]=\{S,X,A\}$. But $X\notin\{S,Y,B\}$ (the base cell for symbol $1$ contains $S,Y,B$, not $X$), and $Y\notin\{S,X,A\}$ (the base cell for symbol $0$ contains $S,X,A$, not $Y$). So the premise for applying $S\to XY$ is false: neither $X$ nor $Y$ is present in the required cells. Therefore $S$ cannot be justified by $S\to XY$, and indeed no production justifies $S$ in $V[1,2]$.
+
+\subsection*{(b) Corrected length-two cell and membership decision.}
+
+The correct length-two cell is $V[1,2]=\varnothing$ (as computed in Question 3). Checking all productions:
+\begin{itemize}
+\item $S\to XY$: needs $X$ on the left (absent) and $Y$ on the right (absent).
+\item $S\to AX$: needs $A$ on the left (absent) and $X$ on the right (present, but left fails).
+\item $S\to BY$: needs $B$ on the left (present) and $Y$ on the right (absent).
+\item $X\to AX$: needs $A$ on the left (absent).
+\item $Y\to BY$: needs $B$ on the left (present) and $Y$ on the right (absent).
+\end{itemize}
+No production applies, so $V[1,2]=\varnothing$.
+
+\textbf{Membership decision:} since the top cell $V[1,2]$ does not contain $S$, we have $10\notin L(G_2)$. This agrees with Question 3 (which also obtained $V[1,2]=\varnothing$ for $10$) and with the language description $L(G_2)=0^*1^*$ (since $10\notin0^*1^*$).
+
+\hrule
+\section*{Question 5. Two descriptions of a related language (18 points)}
+
+Let $R=\{0^m1^n:m,n\ge0\}$ over $\{0,1\}$.
+
+\subsection*{(a) A CFG for $R$ structurally different from $G_2$.}
+
+A simple grammar is
+\[
+G_R:\quad S \;\to\; 0S \mid T, \qquad T \;\to\; 1T \mid \varepsilon.
+\]
+Here $S$ generates the block of $0$'s (possibly none) and then hands off to $T$, which generates the block of $1$'s (possibly none).
+
+\textbf{Language.} $\Lang{G_R}=0^*1^*=R$. Indeed, $S\derivesstar0^mT$ for any $m\ge0$ (by applying $S\to0S$ exactly $m$ times, then $S\to T$), and $T\derivesstar1^n$ for any $n\ge0$ (by applying $T\to1T$ exactly $n$ times, then $T\to\varepsilon$). Hence $S\derivesstar0^m1^n$ for all $m,n\ge0$. Conversely, every sentential form derived from $S$ has the shape $0^kS$ or $0^kT$ or $0^k1^jT$, and terminal strings are exactly $0^m1^n$. So $\Lang{G_R}=R$.
+
+This grammar is structurally different from $G_2$: it uses a single chain of $0$-productions followed by a single chain of $1$-productions (two nonterminals $S,T$), whereas $G_2$ uses branching productions ($S\to XY$, $S\to AX$, $S\to BY$) with auxiliary nonterminals $A,B$ and can generate a single $0$ or $1$ directly from $S$. $G_R$ has no branching at all and no auxiliary terminal-producing nonterminals; the phase change from $0$'s to $1$'s is encoded by the single production $S\to T$.
+
+\subsection*{(b) Phase-based PDA for $R$.}
+
+We design a PDA $M$ with states $p_0$ (the $0$-phase) and $p_1$ (the $1$-phase), start state $p_0$, and accepting state $p_1$ (with acceptance by final state, and we may also allow acceptance by empty stack after clearing).
+
+\textbf{Stack alphabet:} $\{Z_0\}$ only (the initial bottom marker); no additional stack symbols are needed.
+
+\textbf{Transitions.}
+\begin{itemize}
+\item In the $0$-phase $p_0$: on input $0$, stay in $p_0$ and leave the stack unchanged (push nothing, pop nothing). Formally, $\delta(p_0,0,Z_0)\ni(p_0,Z_0)$.
+\item Switch from $0$-phase to $1$-phase: on input $\varepsilon$ (or on the first $1$, nondeterministically), move from $p_0$ to $p_1$ without changing the stack: $\delta(p_0,\varepsilon,Z_0)\ni(p_1,Z_0)$. Equivalently, we may fold the switch into reading the first $1$: $\delta(p_0,1,Z_0)\ni(p_1,Z_0)$.
+\item In the $1$-phase $p_1$: on input $1$, stay in $p_1$ and leave the stack unchanged: $\delta(p_1,1,Z_0)\ni(p_1,Z_0)$.
+\end{itemize}
+The start configuration is $(p_0,w,Z_0)$. Acceptance is by final state $p_1$ (with any stack content, or after optionally popping $Z_0$ on $\varepsilon$).
+
+\textbf{The switch between the $0$-phase and the $1$-phase.} The PDA stays in $p_0$ while reading $0$'s, and at some point nondeterministically switches to $p_1$ (either via an $\varepsilon$-transition or by consuming the first $1$ during the switch). Once in $p_1$, it reads only $1$'s. This enforces that all $0$'s come before all $1$'s.
+
+\textbf{Does the stack need to change?} No. The language $R=0^*1^*$ does not require counting or matching; it only requires remembering which phase we are in, and that information is stored in the finite control (the state $p_0$ vs.\ $p_1$). The stack is never pushed or popped beyond the initial $Z_0$; it serves only as the mandatory initial stack symbol. Thus the stack does not change during the computation.
+
+\subsection*{(c) Membership in $R$ and in $K$, and verification.}
+
+Recall $K=\{0^n1^n:n\ge0\}$ and $R=\{0^m1^n:m,n\ge0\}$.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{c|cc}
+\toprule
+word & in $R$? & in $K$? \\
+\midrule
+$001$ & yes ($m=2,n=1$) & no ($2\neq1$) \\
+$0011$ & yes ($m=2,n=2$) & yes ($n=2$) \\
+$0101$ & no (a $1$ precedes a $0$) & no (not of the form $0^n1^n$) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Verification against the constructions.}
+\begin{itemize}
+\item $001\in R$: the grammar $G_R$ derives $S\derives0S\derives00S\derives00T\derives001T\derives001$. The PDA reads $0,0$ in $p_0$, switches to $p_1$, reads $1$, and accepts in $p_1$. And $001\notin K$ by Question 1(c) (unequal counts), consistent with the grammar $G_K$ (which can only produce equal counts).
+\item $0011\in R$: $G_R$ derives $S\derivesstar00T\derivesstar0011$; the PDA reads $00$ in $p_0$, switches, reads $11$ in $p_1$, accepts. And $0011\in K$ by Question 1(c), consistent with $G_K$ deriving it (Question 1(b)).
+\item $0101\notin R$: $G_R$ cannot derive it because $S$ generates only $0$'s before handing off to $T$, which generates only $1$'s; a $1$ followed later by a $0$ is impossible. The PDA, after switching to $p_1$ on the first $1$, has no transition on $0$, so it cannot read the third symbol and rejects. And $0101\notin K$: it is not of the form $0^n1^n$ (it has two $0$'s and two $1$'s but interleaved), and $G_K$ cannot derive it since its productions preserve the block structure $0^n1^n$.
+\end{itemize}
+All constructions agree with the membership decisions.
+
+\end{document}

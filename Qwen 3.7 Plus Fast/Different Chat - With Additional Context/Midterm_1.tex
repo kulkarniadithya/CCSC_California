@@ -1,0 +1,342 @@
+\documentclass[12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{geometry}
+\usepackage{tikz}
+\usetikzlibrary{automata, positioning, arrows.meta}
+
+\geometry{margin=1in}
+
+\title{Theory of Computation Midterm I: Solutions}
+\author{}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\section*{Question 1. Classifying languages (16 points)}
+
+Let $K=\{0^n1^n : n \ge 0\}$ and $R=\{0^m1^n : m, n \ge 0\}$ over $\Sigma=\{0, 1\}$.
+
+\subsection*{(a) Every finite language over a finite alphabet is regular.}
+\textbf{True.}
+
+\textit{Justification:} Let $L$ be a finite language over a finite alphabet $\Sigma$. Then $L = \{w_1, w_2, \dots, w_k\}$ for some finite $k$. Each singleton language $\{w_i\}$ is regular because it can be described by the regular expression corresponding to the string $w_i$ itself (concatenation of symbols). Since the class of regular languages is closed under finite union, $L = \bigcup_{i=1}^k \{w_i\}$ is regular. Alternatively, one can construct a DFA with a distinct path for each word in $L$, leading to an accepting state, and a sink state for all other inputs.
+
+\subsection*{(b) K is regular.}
+\textbf{False.}
+
+\textit{Justification:} The language $K = \{0^n1^n : n \ge 0\}$ requires counting the number of $0$s and ensuring it exactly matches the number of $1$s. A finite automaton has a finite number of states and cannot store an unbounded count. Formally, we can use the Pumping Lemma for regular languages. Assume $K$ is regular with pumping length $p$. Choose $w = 0^p1^p \in K$. By the lemma, $w = xyz$ with $|xy| \le p$ and $|y| > 0$. Since $|xy| \le p$, $y$ consists entirely of $0$s. Let $y = 0^k$ with $k \ge 1$. Pumping up ($i=2$), we get $xy^2z = 0^{p+k}1^p$. Since $k \ge 1$, the number of $0$s is strictly greater than the number of $1$s, so $xy^2z \notin K$. This contradicts the Pumping Lemma. Thus, $K$ is not regular.
+
+\subsection*{(c) R is regular.}
+\textbf{True.}
+
+The language $R = \{0^m1^n : m, n \ge 0\}$ consists of any number of $0$s followed by any number of $1$s. No dependency exists between the counts of $0$s and $1$s.
+
+\textit{Regular Expression:} $0^*1^*$
+
+\textit{Membership Decisions:}
+\begin{itemize}
+    \item \textbf{001}: Matches $0^2 1^1$. Here $m=2, n=1$. Both are $\ge 0$. \textbf{Belongs to R.}
+    \item \textbf{010}: This string has a $0$ after a $1$. The pattern $0^*1^*$ does not allow $0$s to appear after $1$s. \textbf{Does not belong to R.}
+\end{itemize}
+
+\subsection*{(d) For all $u, v \in \{a, b\}^*$, $uv = vu$ implies $u = v$.}
+\textbf{False.}
+
+\textit{Justification:} Commutativity of concatenation does not imply equality of the strings. Counterexample: Let $u = ab$ and $v = abab$.
+Then $uv = ababab$ and $vu = ababab$. So $uv = vu$, but $u \neq v$.
+Another simpler counterexample: Let $u = \epsilon$ (empty string) and $v = a$. Then $uv = a$ and $vu = a$, so $uv=vu$, but $u \neq v$.
+Even if we restrict to non-empty strings, let $u=a$ and $v=aa$. $uv=aaa, vu=aaa$, but $u \neq v$.
+
+\newpage
+
+\section*{Question 2. One NFA, several equivalent descriptions (26 points)}
+
+Consider the NFA $N$ over $\Sigma=\{0, 1\}$ with states $q_0, q_1, q_2$. Start state $q_0$, accepting state $q_2$.
+Transitions:
+\begin{itemize}
+    \item $\delta(q_0, 0) = \{q_0, q_1\}$
+    \item $\delta(q_0, 1) = \{q_0\}$
+    \item $\delta(q_1, 0) = \emptyset$
+    \item $\delta(q_1, 1) = \{q_2\}$
+    \item $\delta(q_2, 0) = \emptyset$
+    \item $\delta(q_2, 1) = \emptyset$
+\end{itemize}
+(Note: Based on the diagram description: $q_0 \xrightarrow{0,1} q_0$, $q_0 \xrightarrow{0} q_1$, $q_1 \xrightarrow{1} q_2$. $q_2$ is a sink/accepting state with no outgoing transitions shown, implying it dies on further input unless self-loops are implied. However, standard NFA diagrams usually show all transitions. If $q_2$ has no outgoing transitions, it accepts only if the input ends exactly when reaching $q_2$. Let's assume the standard interpretation where missing transitions go to $\emptyset$.)
+
+Wait, looking at the diagram description in the prompt:
+"q0 start q1 q2
+0, 1 0 1"
+This usually implies:
+$q_0 \xrightarrow{0,1} q_0$
+$q_0 \xrightarrow{0} q_1$
+$q_1 \xrightarrow{1} q_2$
+
+\subsection*{(a) Describe the language recognized by the NFA in English and set notation.}
+
+To reach the accepting state $q_2$, the NFA must transition from $q_0$ to $q_1$ on a $0$, and then from $q_1$ to $q_2$ on a $1$.
+Once in $q_2$, there are no outgoing transitions. Therefore, the input string must end immediately after reading the $1$ that triggered the transition to $q_2$.
+The path is:
+1. Stay in $q_0$ reading any prefix $w \in \{0,1\}^*$.
+2. Read a $0$ to move to $q_1$. Note that $q_0$ also stays in $q_0$ on $0$, so this is a nondeterministic choice.
+3. Read a $1$ to move to $q_2$.
+4. Input must end.
+
+Thus, the string must end with the substring $01$. The prefix before this final $01$ can be anything.
+Language $L(N) = \{ w \in \{0,1\}^* : w \text{ ends with } 01 \}$.
+
+Set notation: $L(N) = \{ x01 : x \in \{0,1\}^* \}$.
+
+\subsection*{(b) Give an equivalent regular expression and justify it.}
+
+\textbf{Regular Expression:} $(0 \cup 1)^* 01$
+
+\textit{Justification:} The term $(0 \cup 1)^*$ generates any arbitrary prefix string $x$. The suffix $01$ ensures the string ends with $0$ followed by $1$. This matches the requirement that the NFA guesses the start of the final $01$ sequence by branching from $q_0$ to $q_1$ on $0$, then forces a $1$ to reach $q_2$, and requires the input to end there.
+
+\subsection*{(c) Use the NFA-to-DFA subset-construction procedure.}
+
+\textbf{Step 1: Start State}
+The start state of the DFA is the $\epsilon$-closure of $\{q_0\}$. Since there are no $\epsilon$-transitions, $D_{start} = \{q_0\}$. Let's call this state $A$.
+
+\textbf{Step 2: Transitions from A = \{q_0\}}
+\begin{itemize}
+    \item On input $0$: $\delta(q_0, 0) = \{q_0, q_1\}$. Let $B = \{q_0, q_1\}$.
+    \item On input $1$: $\delta(q_0, 1) = \{q_0\}$. This is state $A$.
+\end{itemize}
+
+\textbf{Step 3: Transitions from B = \{q_0, q_1\}}
+\begin{itemize}
+    \item On input $0$: $\delta(q_0, 0) \cup \delta(q_1, 0) = \{q_0, q_1\} \cup \emptyset = \{q_0, q_1\}$. This is state $B$.
+    \item On input $1$: $\delta(q_0, 1) \cup \delta(q_1, 1) = \{q_0\} \cup \{q_2\} = \{q_0, q_2\}$. Let $C = \{q_0, q_2\}$.
+\end{itemize}
+
+\textbf{Step 4: Transitions from C = \{q_0, q_2\}}
+\begin{itemize}
+    \item On input $0$: $\delta(q_0, 0) \cup \delta(q_2, 0) = \{q_0, q_1\} \cup \emptyset = \{q_0, q_1\}$. This is state $B$.
+    \item On input $1$: $\delta(q_0, 1) \cup \delta(q_2, 1) = \{q_0\} \cup \emptyset = \{q_0\}$. This is state $A$.
+\end{itemize}
+
+\textbf{Accepting States:} Any DFA state containing $q_2$ is accepting.
+$A=\{q_0\}$: Not accepting.
+$B=\{q_0, q_1\}$: Not accepting.
+$C=\{q_0, q_2\}$: Accepting.
+
+\textbf{Transition Table:}
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|}
+\hline
+DFA State & NFA Subset & Input 0 & Input 1 \\
+\hline
+$\rightarrow A$ & $\{q_0\}$ & $B$ & $A$ \\
+$B$ & $\{q_0, q_1\}$ & $B$ & $C$ \\
+$* C$ & $\{q_0, q_2\}$ & $B$ & $A$ \\
+\hline
+\end{tabular}
+\end{center}
+
+\subsection*{(d) Classify 01, 101, 010, and 1101.}
+
+\textbf{1. String "01"}
+\begin{itemize}
+    \item \textbf{NFA Trace:} Start at $q_0$. Read '0': can go to $q_0$ or $q_1$. To accept, choose $q_1$. Read '1': from $q_1$ go to $q_2$. End of input. $q_2$ is accepting. \textbf{Accepted.}
+    \item \textbf{DFA Trace:} $A \xrightarrow{0} B \xrightarrow{1} C$. $C$ is accepting. \textbf{Accepted.}
+    \item \textbf{Regex:} Matches $(0 \cup 1)^* 01$ with $x=\epsilon$. \textbf{Accepted.}
+\end{itemize}
+
+\textbf{2. String "101"}
+\begin{itemize}
+    \item \textbf{NFA Trace:} $q_0 \xrightarrow{1} q_0 \xrightarrow{0} q_1 \xrightarrow{1} q_2$. Ends in $q_2$. \textbf{Accepted.}
+    \item \textbf{DFA Trace:} $A \xrightarrow{1} A \xrightarrow{0} B \xrightarrow{1} C$. $C$ is accepting. \textbf{Accepted.}
+    \item \textbf{Regex:} Matches with $x=1$. \textbf{Accepted.}
+\end{itemize}
+
+\textbf{3. String "010"}
+\begin{itemize}
+    \item \textbf{NFA Trace:} To accept, we must end in $q_2$. The only way to enter $q_2$ is via $1$ from $q_1$. So the last two chars must be processed as $q_0 \xrightarrow{0} q_1 \xrightarrow{1} q_2$. But the string ends in $0$. If we reach $q_2$ after "01", there is no transition for the final "0". If we stay in $q_0$ for the first "0", we have "10" left. $q_0 \xrightarrow{1} q_0 \xrightarrow{0} \{q_0, q_1\}$. Input ends, states are non-accepting. \textbf{Rejected.}
+    \item \textbf{DFA Trace:} $A \xrightarrow{0} B \xrightarrow{1} C \xrightarrow{0} B$. $B$ is not accepting. \textbf{Rejected.}
+    \item \textbf{Regex:} Does not end in $01$. \textbf{Rejected.}
+\end{itemize}
+
+\textbf{4. String "1101"}
+\begin{itemize}
+    \item \textbf{NFA Trace:} $q_0 \xrightarrow{1} q_0 \xrightarrow{1} q_0 \xrightarrow{0} q_1 \xrightarrow{1} q_2$. Ends in $q_2$. \textbf{Accepted.}
+    \item \textbf{DFA Trace:} $A \xrightarrow{1} A \xrightarrow{1} A \xrightarrow{0} B \xrightarrow{1} C$. $C$ is accepting. \textbf{Accepted.}
+    \item \textbf{Regex:} Matches with $x=11$. \textbf{Accepted.}
+\end{itemize}
+
+\newpage
+
+\section*{Question 3. Constructing a substring NFA (24 points)}
+
+Let $P=\{w \in \{0, 1\}^* : w \text{ contains } 0101 \text{ as a contiguous substring}\}$.
+
+\subsection*{(a) Construct an NFA with exactly five states recognizing P.}
+
+We construct an NFA that "guesses" when the substring $0101$ begins.
+States: $s_0, s_1, s_2, s_3, s_4$.
+\begin{itemize}
+    \item $s_0$: Start state. Represents that we haven't started matching $0101$ or are scanning for the start.
+    \item $s_1$: Have matched prefix `0`.
+    \item $s_2$: Have matched prefix `01`.
+    \item $s_3$: Have matched prefix `010`.
+    \item $s_4$: Have matched full substring `0101`. Accepting state.
+\end{itemize}
+
+\textbf{Transitions:}
+\begin{enumerate}
+    \item From $s_0$:
+        \begin{itemize}
+            \item On $0$: Can stay in $s_0$ (scanning) OR go to $s_1$ (start matching). $\delta(s_0, 0) = \{s_0, s_1\}$.
+            \item On $1$: Stay in $s_0$. $\delta(s_0, 1) = \{s_0\}$.
+        \end{itemize}
+    \item From $s_1$ (matched `0`):
+        \item On $1$: Go to $s_2$. $\delta(s_1, 1) = \{s_2\}$.
+        \item On $0$: Dead end for this branch (since we need `01` next). $\delta(s_1, 0) = \emptyset$.
+    \item From $s_2$ (matched `01`):
+        \item On $0$: Go to $s_3$. $\delta(s_2, 0) = \{s_3\}$.
+        \item On $1$: Dead end. $\delta(s_2, 1) = \emptyset$.
+    \item From $s_3$ (matched `010`):
+        \item On $1$: Go to $s_4$. $\delta(s_3, 1) = \{s_4\}$.
+        \item On $0$: Dead end. $\delta(s_3, 0) = \emptyset$.
+    \item From $s_4$ (matched `0101`):
+        \item Once the substring is found, any suffix is allowed.
+        \item On $0, 1$: Stay in $s_4$. $\delta(s_4, 0) = \{s_4\}, \delta(s_4, 1) = \{s_4\}$.
+\end{enumerate}
+
+\textbf{Explanation of States:}
+\begin{itemize}
+    \item $s_0$: Scans the input until it nondeterministically decides a `0` might be the start of `0101`.
+    \item $s_1$: Verifies the second symbol is `1`.
+    \item $s_2$: Verifies the third symbol is `0`.
+    \item $s_3$: Verifies the fourth symbol is `1`.
+    \item $s_4$: Acceptance state. Loops on all inputs to consume the rest of the string.
+\end{itemize}
+
+\subsection*{(b) Give an equivalent regular expression and justify it.}
+
+\textbf{Regular Expression:} $(0 \cup 1)^* 0101 (0 \cup 1)^*$
+
+\textit{Justification:}
+The language $P$ consists of strings that have some prefix (any combination of 0s and 1s), followed specifically by the substring `0101`, followed by some suffix (any combination of 0s and 1s).
+The NFA works by staying in $s_0$ (generating the first $(0 \cup 1)^*$ part) until it guesses the start of `0101`. The transitions $s_0 \to s_1 \to s_2 \to s_3 \to s_4$ enforce the exact sequence `0101`. Once in $s_4$, the loops on $0,1$ generate the final $(0 \cup 1)^*$ part. Thus, the NFA and Regex describe the same language.
+
+\subsection*{(c) Decide membership.}
+
+\begin{itemize}
+    \item \textbf{0101}:
+        \begin{itemize}
+            \item Trace: $s_0 \xrightarrow{0} s_1 \xrightarrow{1} s_2 \xrightarrow{0} s_3 \xrightarrow{1} s_4$. Ends in $s_4$ (accepting).
+            \item Decision: \textbf{Member}.
+        \end{itemize}
+    \item \textbf{10101}:
+        \begin{itemize}
+            \item Trace: $s_0 \xrightarrow{1} s_0 \xrightarrow{0} s_1 \xrightarrow{1} s_2 \xrightarrow{0} s_3 \xrightarrow{1} s_4$. Ends in $s_4$.
+            \item Decision: \textbf{Member}.
+        \end{itemize}
+    \item \textbf{01010}:
+        \begin{itemize}
+            \item Trace: $s_0 \xrightarrow{0} s_1 \xrightarrow{1} s_2 \xrightarrow{0} s_3 \xrightarrow{1} s_4 \xrightarrow{0} s_4$. Ends in $s_4$.
+            \item Decision: \textbf{Member}.
+        \end{itemize}
+    \item \textbf{0100}:
+        \begin{itemize}
+            \item Trace attempts:
+                \begin{itemize}
+                    \item Path 1: $s_0 \xrightarrow{0} s_1 \xrightarrow{1} s_2 \xrightarrow{0} s_3 \xrightarrow{0} \emptyset$ (Dead).
+                    \item Path 2: $s_0 \xrightarrow{0} s_0 \xrightarrow{1} s_0 \xrightarrow{0} s_1 \xrightarrow{0} \emptyset$ (Dead).
+                    \item Path 3: $s_0 \xrightarrow{0} s_0 \xrightarrow{1} s_0 \xrightarrow{0} s_0 \xrightarrow{0} \{s_0, s_1\}$. Ends in non-accepting states.
+                \end{itemize}
+            \item No path reaches $s_4$.
+            \item Decision: \textbf{Not a Member}.
+        \end{itemize}
+\end{itemize}
+
+\newpage
+
+\section*{Question 4. Checking a proposed answer (14 points)}
+
+Proposed solution: $r = (0 \cup 1)^* 0101$ claims to recognize all strings containing substring $0101$.
+
+\subsection*{(a) Identify the language actually described by r.}
+
+The regular expression $r = (0 \cup 1)^* 0101$ describes the set of strings that \textbf{end} with the substring $0101$.
+$L(r) = \{ w \in \{0,1\}^* : w = x0101 \text{ for some } x \in \{0,1\}^* \}$.
+
+\subsection*{(b) If the claim is false, provide a shortest-length counterexample and a corrected expression.}
+
+The claim is \textbf{False}. The language $P$ allows characters after the substring $0101$, whereas $r$ requires the string to end immediately after $0101$.
+
+\textbf{Counterexample:} The string $w = 01010$.
+\begin{itemize}
+    \item $w$ contains $0101$ as a substring (at indices 1-4). So $w \in P$.
+    \item $w$ does not end with $0101$ (it ends with $10$). So $w \notin L(r)$.
+    \item Length is 5. Is there a shorter one?
+        \   Length 4: $0101$. In both $P$ and $L(r)$.
+        \   Length 5: $01010$ (in $P$, not $L(r)$) and $01011$ (in $P$, not $L(r)$).
+    \item So, $01010$ is a shortest-length counterexample.
+\end{itemize}
+
+\textbf{Corrected Expression:}
+As derived in Question 3(b), the correct regular expression is:
+$$ (0 \cup 1)^* 0101 (0 \cup 1)^* $$
+
+\subsection*{(c) Reconcile your conclusion with the NFA and membership decisions in Question 3.}
+
+In Question 3(c), we determined that $01010 \in P$.
+The NFA constructed in Question 3(a) accepts $01010$ because state $s_4$ (the accepting state) has self-loops on $0$ and $1$. After matching `0101` and reaching $s_4$, the NFA reads the final `0` and stays in $s_4$, thus accepting the string.
+The proposed regex $r$ fails to account for these suffix transitions. It corresponds to an automaton where the accepting state is a "dead" end (no outgoing transitions), which matches the structure of $r$ but not the language $P$. The corrected regex adds $(0 \cup 1)^*$ at the end, corresponding to the loops on $s_4$ in the NFA, thereby reconciling the formal description with the NFA's behavior.
+
+\newpage
+
+\section*{Question 5. A nonregular language (20 points)}
+
+Let $H=\{0^n1^n2^n : n \ge 0\}$ over $\Sigma=\{0, 1, 2\}$. Prove that $H$ is not regular using the pumping lemma.
+
+\textbf{Proof:}
+
+1. \textbf{Assumption:} Assume for the sake of contradiction that $H$ is a regular language.
+
+2. \textbf{Pumping Length:} By the Pumping Lemma for regular languages, there exists a pumping length $p \ge 1$ such that any string $w \in H$ with $|w| \ge p$ can be decomposed into $w = xyz$ satisfying:
+    \begin{enumerate}
+        \item $|xy| \le p$
+        \item $|y| > 0$
+        \item For all $i \ge 0$, $xy^iz \in H$.
+    \end{enumerate}
+
+3. \textbf{Choice of String:} Choose the string $w = 0^p 1^p 2^p$.
+    Clearly, $w \in H$ (with $n=p$) and $|w| = 3p \ge p$.
+
+4. \textbf{Decomposition Analysis:}
+    Consider any decomposition $w = xyz$ satisfying conditions (1) and (2).
+    Since $|xy| \le p$ and $w$ begins with $p$ zeros, the substring $xy$ must consist entirely of $0$s.
+    Therefore:
+    \begin{itemize}
+        \item $x = 0^a$
+        \item $y = 0^b$
+        \item $z = 0^{p-a-b} 1^p 2^p$
+    \end{itemize}
+    Where $a \ge 0$, $b > 0$ (since $|y|>0$), and $a+b \le p$.
+    Crucially, $y$ contains only the symbol $0$.
+
+5. \textbf{Pumping:}
+    Consider the pumped string for $i = 2$ (pumping up).
+    $$ w' = xy^2z = xyyz $$
+    Substituting the parts:
+    $$ w' = 0^a 0^b 0^b 0^{p-a-b} 1^p 2^p = 0^{a+2b+p-a-b} 1^p 2^p = 0^{p+b} 1^p 2^p $$
+
+6. \textbf{Contradiction:}
+    For $w'$ to be in $H$, it must be of the form $0^k 1^k 2^k$ for some integer $k \ge 0$.
+    In $w'$, the number of $0$s is $p+b$, the number of $1$s is $p$, and the number of $2$s is $p$.
+    Since $b > 0$, we have $p+b > p$.
+    Therefore, the number of $0$s is not equal to the number of $1$s (nor $2$s).
+    Thus, $w' \notin H$.
+
+    This contradicts the Pumping Lemma condition that $xy^iz \in H$ for all $i \ge 0$.
+
+7. \textbf{Conclusion:}
+    The assumption that $H$ is regular leads to a contradiction. Therefore, $H$ is not regular.
+
+\end{document}

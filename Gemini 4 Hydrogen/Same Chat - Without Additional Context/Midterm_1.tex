@@ -1,0 +1,267 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{tikz}
+\usetikzlibrary{automata,positioning,arrows.meta}
+\usepackage{booktabs}
+\usepackage{enumitem}
+
+\title{Theory of Computation --- Midterm I Solutions\Regular Languages and Automata}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{Question 1. Classifying Languages (16 points)}
+We are given $K = \{0^n 1^n : n \ge 0\}$ and $R = \{0^m 1^n : m, n \ge 0\}$ over $\Sigma = \{0,1\}$.
+
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{True.} Every finite language over a finite alphabet is regular.
+
+\emph{Justification:} Let $L \subseteq \Sigma^*$ be a finite language over a finite alphabet $\Sigma$, say $L = \{w_1, w_2, \dots, w_k\}$ for some $k \ge 0$. If $k = 0$, then $L = \emptyset$, which is regular (recognized by a DFA with no accepting states or described by $\emptyset$). If $k \ge 1$, each individual string $w_i = a_{i,1}a_{i,2}\cdots a_{i,m_i}$ ($a_{i,j} \in \Sigma$) is represented by a regular expression (with $\varepsilon$ for the empty string), and $L$ is represented by the finite union $w_1 \cup w_2 \cup \dots \cup w_k$. Since regular languages are closed under finite union and singletons are regular, $L$ is regular.
+
+\item \textbf{False.} $K = \{0^n 1^n : n \ge 0\}$ is not regular.
+
+\emph{Justification (Pumping Lemma):} Suppose for contradiction that $K$ is regular, and let $p \ge 1$ be the pumping length given by the Pumping Lemma for regular languages. Choose the string $w = 0^p 1^p \in K$. Clearly $\vert{}w\vert{} = 2p \ge p$. By the Pumping Lemma, $w$ can be decomposed as $w = xyz$ satisfying:
+
+
+$$\vert{}xy\vert{} \le p, \qquad \vert{}y\vert{} \ge 1, \qquad \text{and} \qquad xy^i z \in K \text{ for all } i \ge 0.$$
+
+
+Because $\vert{}xy\vert{} \le p$ and the first $p$ symbols of $w$ are all $0$'s, both $x$ and $y$ consist exclusively of $0$'s. Since $\vert{}y\vert{} \ge 1$, let $\vert{}y\vert{} = k$ with $k \ge 1$. Consider $i = 2$:
+
+
+$$xy^2 z = 0^{p+k} 1^p.$$
+
+
+Because $p + k > p$, the number of $0$'s strictly exceeds the number of $1$'s, so $xy^2 z \notin K$. This contradicts the Pumping Lemma. Hence $K$ is not regular.
+
+\item \textbf{True.} $R = \{0^m 1^n : m, n \ge 0\}$ is regular.
+
+\emph{Justification and Regular Expression:} A string belongs to $R$ if and only if it consists of zero or more $0$'s followed by zero or more $1$'s. A regular expression for $R$ is:
+
+
+$$r_R = 0^* 1^*.$$
+
+
+(Equivalently, a 2-state DFA with start/accept state $q_0$ looping on $0$, transitioning on $1$ to accept state $q_1$ looping on $1$, and going to a dead state on $0$ from $q_1$ recognizes $R$.)
+
+\emph{Membership checks:}
+\begin{itemize}
+\item $001 \in R$: Taking $m = 2$ and $n = 1$ gives $0^2 1^1 = 001$, which matches $0^* 1^*$.
+\item $010 \notin R$: In $010$, a $0$ appears after a $1$, violating the form $0^m 1^n$ where all $0$'s precede all $1$'s.
+\end{itemize}
+
+\item \textbf{False.} For all $u, v \in \{a,b\}^*$, $uv = vu$ implies $u = v$.
+
+\emph{Justification and Counterexample:} Let $u = a$ and $v = aa$ in $\{a,b\}^*$. Then:
+
+
+$$uv = a(aa) = aaa \qquad \text{and} \qquad vu = (aa)a = aaa,$$
+
+
+so $uv = vu$, yet $u = a \neq aa = v$. (In general, $uv = vu$ holds whenever $u$ and $v$ are powers of a common primitive string, not only when $u = v$.)
+\end{enumerate}
+
+\section*{Question 2. One NFA, Several Equivalent Descriptions (26 points)}
+\noindent\textbf{Interpretation Note:} Because the rasterized diagram in the exam has low-resolution labels, we interpret the NFA over $\Sigma = \{0,1\}$ with start state $q_0$ and sole accepting state $q_2$ according to its standard structure:
+
+
+$$\delta(q_0, 0) = \{q_0, q_1\}, \quad \delta(q_0, 1) = \{q_0\}, \quad \delta(q_1, 1) = \{q_2\}, \quad \delta(q_1, 0) = \emptyset, \quad \delta(q_2, 0) = \delta(q_2, 1) = \emptyset.$$
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth, node distance=2.4cm, on grid, auto]
+\node[state, initial] (q0) {$q_0$};
+\node[state, right=of q0] (q1) {$q_1$};
+\node[state, accepting, right=of q1] (q2) {$q_2$};
+
+\path[->] (q0) edge[loop above] node {$0, 1$} (q0)
+edge node {$0$} (q1)
+(q1) edge node {$1$} (q2);
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{Language Description:}
+
+\emph{In English:} The language consists of all strings over $\{0,1\}$ that end with the two-symbol suffix $01$.
+
+\emph{In set notation:}
+
+
+$$L(N) = \{w \in \{0,1\}^* : w = x01 \text{ for some } x \in \{0,1\}^*\}.$$
+
+\item \textbf{Equivalent Regular Expression:}
+
+
+$$r = (0 \cup 1)^* 01.$$
+
+
+\emph{Justification:} The self-loop on $q_0$ labeled $0,1$ allows an arbitrary prefix $x \in \{0,1\}^*$ corresponding to $(0 \cup 1)^*$. To reach $q_2$, the automaton must take a transition on $0$ from $q_0$ to $q_1$ and then a transition on $1$ from $q_1$ to $q_2$, consuming the final substring $01$. Since $q_2$ has no outgoing transitions, any string accepted by $N$ must end with $01$, and any string ending with $01$ has at least one accepting path. Thus $L(r) = L(N)$.
+
+\item \textbf{NFA-to-DFA Subset Construction:}
+
+Starting from the start state $\{q_0\}$, we compute reachable subsets of $Q = \{q_0, q_1, q_2\}$ under $\Delta(S, a) = \bigcup_{q \in S} \delta(q, a)$:
+\begin{align*}
+S_0 &= {q_0} \quad (\text{start state}): \
+\Delta({q_0}, 0) &= {q_0, q_1} = S_1, & \Delta({q_0}, 1) &= {q_0} = S_0. \
+S_1 &= {q_0, q_1}: \
+\Delta({q_0, q_1}, 0) &= {q_0, q_1} \cup \emptyset = S_1, & \Delta({q_0, q_1}, 1) &= {q_0} \cup {q_2} = {q_0, q_2} = S_2. \
+S_2 &= {q_0, q_2} \quad (\text{accepting state, since } q_2 \in S_2): \
+\Delta({q_0, q_2}, 0) &= {q_0, q_1} \cup \emptyset = S_1, & \Delta({q_0, q_2}, 1) &= {q_0} \cup \emptyset = S_0.
+\end{align*}
+All reachable subsets are $\{q_0\}$, $\{q_0, q_1\}$, and $\{q_0, q_2\}$. The start state of the DFA is $\{q_0\}$, and the set of accepting states is $F_{\text{DFA}} = \{\{q_0, q_2\}\}$.
+
+\begin{center}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+DFA State & On input $0$ & On input $1$ \
+\midrule
+$\rightarrow \{q_0\}$ & $\{q_0, q_1\}$ & $\{q_0\}$ \
+$\{q_0, q_1\}$ & $\{q_0, q_1\}$ & $\{q_0, q_2\}$ \
+$*\{q_0, q_2\}$ & $\{q_0, q_1\}$ & $\{q_0\}$ \
+\bottomrule
+\end{tabular}
+\end{center}
+\noindent($\rightarrow$ marks the start state; $*$ marks an accepting state.)
+
+\item \textbf{Classification and Agreement of Representations:}
+\begin{itemize}
+\item $01$: \textbf{Accept.} Ends with $01$; matches $(0\cup 1)^* 01$ with prefix $\varepsilon$; NFA trace: $q_0 \xrightarrow{0} q_1 \xrightarrow{1} q_2$ (accept); DFA trace: $\{q_0\} \xrightarrow{0} \{q_0, q_1\} \xrightarrow{1} \{q_0, q_2\}$ (accept).
+\item $101$: \textbf{Accept.} Ends with $01$; matches $(0\cup 1)^* 01$ with prefix $1$; NFA trace: $q_0 \xrightarrow{1} q_0 \xrightarrow{0} q_1 \xrightarrow{1} q_2$ (accept); DFA trace: $\{q_0\} \xrightarrow{1} \{q_0\} \xrightarrow{0} \{q_0, q_1\} \xrightarrow{1} \{q_0, q_2\}$ (accept).
+\item $010$: \textbf{Reject.} Ends with $10$, not $01$; no match for $(0\cup 1)^* 01$; NFA from $q_0$ after $01$ can reach $\{q_0, q_2\}$, and on $0$ goes only to $\{q_0, q_1\}$ (reject); DFA trace: $\{q_0\} \xrightarrow{0} \{q_0, q_1\} \xrightarrow{1} \{q_0, q_2\} \xrightarrow{0} \{q_0, q_1\}$ (reject).
+\item $1101$: \textbf{Accept.} Ends with $01$; matches $(0\cup 1)^* 01$ with prefix $11$; NFA trace: $q_0 \xrightarrow{1} q_0 \xrightarrow{1} q_0 \xrightarrow{0} q_1 \xrightarrow{1} q_2$ (accept); DFA trace: $\{q_0\} \xrightarrow{1} \{q_0\} \xrightarrow{1} \{q_0\} \xrightarrow{0} \{q_0, q_1\} \xrightarrow{1} \{q_0, q_2\}$ (accept).
+\end{itemize}
+All three representations agree because the NFA tracks whether the last two symbols seen are $01$ (reaching $q_2$), the subset DFA deterministically tracks the exact set of active NFA states at each step, and $(0\cup 1)^* 01$ describes the exact same set of strings ending in $01$.
+\end{enumerate}
+
+\section*{Question 3. Constructing a Substring NFA (24 points)}
+We want to recognize $P = \{w \in \{0,1\}^* : w \text{ contains } 0101 \text{ as a contiguous substring}\}$.
+
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{Five-State NFA Construction:}
+
+We use five states $Q = \{p_0, p_1, p_2, p_3, p_4\}$ with start state $p_0$ and accepting state $p_4$:
+\begin{align*}
+\delta(p_0, 0) &= {p_0, p_1}, & \delta(p_0, 1) &= {p_0}, \
+\delta(p_1, 1) &= {p_2}, & \delta(p_1, 0) &= \emptyset, \
+\delta(p_2, 0) &= {p_3}, & \delta(p_2, 1) &= \emptyset, \
+\delta(p_3, 1) &= {p_4}, & \delta(p_3, 0) &= \emptyset, \
+\delta(p_4, 0) &= {p_4}, & \delta(p_4, 1) &= {p_4}.
+\end{align*}
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth, node distance=2.0cm, on grid, auto]
+\node[state, initial] (p0) {$p_0$};
+\node[state, right=of p0] (p1) {$p_1$};
+\node[state, right=of p1] (p2) {$p_2$};
+\node[state, right=of p2] (p3) {$p_3$};
+\node[state, accepting, right=of p3] (p4) {$p_4$};
+
+\path[->] (p0) edge[loop above] node {$0, 1$} (p0)
+edge node {$0$} (p1)
+(p1) edge node {$1$} (p2)
+(p2) edge node {$0$} (p3)
+(p3) edge node {$1$} (p4)
+(p4) edge[loop above] node {$0, 1$} (p4);
+\end{tikzpicture}
+\end{center}
+
+\emph{State and Transition Purposes:}
+\begin{itemize}
+\item $p_0$ (start): Consumes arbitrary symbols before a matching occurrence of $0101$ begins via $(0,1)$ self-loop, and branches to $p_1$ on $0$ to start matching prefix $0$.
+\item $p_1$: Indicates the prefix $0$ of $0101$ has just been matched; advances to $p_2$ on $1$ (matching $01$).
+\item $p_2$: Indicates the prefix $01$ of $0101$ has just been matched; advances to $p_3$ on $0$ (matching $010$).
+\item $p_3$: Indicates the prefix $010$ of $0101$ has just been matched; advances to $p_4$ on $1$ (completing $0101$).
+\item $p_4$ (accept): Indicates $0101$ has occurred as a substring; loops on $0,1$ so any subsequent suffix is also accepted.
+\end{itemize}
+
+\item \textbf{Equivalent Regular Expression:}
+
+
+$$r_P = (0 \cup 1)^* 0101 (0 \cup 1)^*.$$
+
+
+\emph{Justification:} Any string containing $0101$ as a contiguous substring can be written as $uvw$ where $u \in (0\cup 1)^*$ precedes $0101$ and $w \in (0\cup 1)^*$ follows $0101$. In the NFA, $u$ is read while staying in $p_0$ via the $(0,1)$ loop, $0101$ moves along the chain $p_0 \xrightarrow{0} p_1 \xrightarrow{1} p_2 \xrightarrow{0} p_3 \xrightarrow{1} p_4$, and $w$ is read in the accepting state $p_4$ via its $(0,1)$ loop. Conversely, every accepting path must traverse $p_0 \to p_1 \to p_2 \to p_3 \to p_4$ at least once, forcing $0101$ to appear as a contiguous substring. Thus $L(r_P) = P$.
+
+\item \textbf{Membership Decisions and Construction Explanation:}
+\begin{itemize}
+\item $0101 \in P$ (\textbf{Accept}): Path $p_0 \xrightarrow{0} p_1 \xrightarrow{1} p_2 \xrightarrow{0} p_3 \xrightarrow{1} p_4$ ends in accepting state $p_4$.
+\item $10101 \in P$ (\textbf{Accept}): Path $p_0 \xrightarrow{1} p_0 \xrightarrow{0} p_1 \xrightarrow{1} p_2 \xrightarrow{0} p_3 \xrightarrow{1} p_4$ consumes leading $1$ in $p_0$ and matches $0101$ into $p_4$.
+\item $01010 \in P$ (\textbf{Accept}): Path $p_0 \xrightarrow{0} p_1 \xrightarrow{1} p_2 \xrightarrow{0} p_3 \xrightarrow{1} p_4 \xrightarrow{0} p_4$ reaches $p_4$ on the fourth symbol and remains in accepting state $p_4$ on the trailing $0$.
+\item $0100 \notin P$ (\textbf{Reject}): From $p_0$, reading $010$ reaches $p_3$, and the final $0$ has no transition from $p_3$ (while non-matching branches stay in $p_0$). No path reaches $p_4$, so $0100$ is rejected.
+\end{itemize}
+\end{enumerate}
+
+\section*{Question 4. Checking a Proposed Answer (14 points)}
+The proposed expression is $r = (0 \cup 1)^* 0101$.
+
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{Language Described by $r$:}
+
+
+$$L(r) = \{w \in \{0,1\}^* : w \text{ ends with } 0101\} = \{x0101 : x \in \{0,1\}^*\}.$$
+
+
+It describes only strings that have $0101$ as a \emph{suffix}, not strings where $0101$ occurs earlier and is followed by additional symbols.
+
+\item \textbf{Validity, Counterexample, and Corrected Expression:}
+
+The claim is \textbf{false}. A shortest-length string in $P \setminus L(r)$ has length $5$, for example:
+
+
+$$w_{\text{ce}} = 01010.$$
+
+
+(Strings of length $< 4$ cannot contain $0101$, and any string of length $4$ that contains $0101$ is equal to $0101$ itself, which ends with $0101$ and thus belongs to $L(r)$.) Here, $01010$ contains $0101$ starting at index $1$, so $01010 \in P$, but it ends with $0$ rather than $0101$, so $01010 \notin L(r)$.
+
+A corrected regular expression is:
+
+
+$$r_{\text{corr}} = (0 \cup 1)^* 0101 (0 \cup 1)^*.$$
+
+\item \textbf{Reconciliation with Question 3:}
+
+In Question 3, the NFA includes a $(0 \cup 1)^*$ loop at the accepting state $p_4$ (corresponding to the trailing $(0 \cup 1)^*$ in $r_{\text{corr}}$), whereas $r = (0 \cup 1)^* 0101$ omits any post-$0101$ symbols. Consequently, on $01010$, Question 3's NFA reaches $p_4$ after $0101$ and uses the $0$-loop on $p_4$ to accept, whereas $r$ rejects $01010$. Both $r$ and Question 3's NFA agree on $0101$ and $10101$ (both accepted, as they end in $0101$) and on $0100$ (both rejected, as $0101$ never occurs).
+\end{enumerate}
+
+\section*{Question 5. A Nonregular Language (20 points)}
+We prove that $H = \{0^n 1^n 2^n : n \ge 0\}$ over $\{0, 1, 2\}$ is not regular using the Pumping Lemma.
+
+\begin{proof}
+Assume for the sake of contradiction that $H$ is a regular language. Let $p \ge 1$ be the pumping length guaranteed by the Pumping Lemma for regular languages. Choose the string
+
+
+$$w = 0^p 1^p 2^p.$$
+
+
+Clearly $w \in H$ and $\vert{}w\vert{} = 3p \ge p$.
+
+By the Pumping Lemma, there exist strings $x, y, z \in \{0,1,2\}^*$ such that $w = xyz$ and:
+\begin{enumerate}
+\item $\vert{}xy\vert{} \le p$,
+\item $\vert{}y\vert{} \ge 1$, and
+\item $xy^i z \in H$ for every integer $i \ge 0$.
+\end{enumerate}
+
+Consider \emph{every} permitted decomposition $w = xyz$ satisfying $\vert{}xy\vert{} \le p$ and $\vert{}y\vert{} \ge 1$. Since the first $p$ characters of $w$ are all $0$'s and $\vert{}xy\vert{} \le p$, the substring $xy$ lies entirely within the initial block $0^p$. Hence both $x$ and $y$ consist solely of $0$'s:
+
+
+$$x = 0^a, \qquad y = 0^b, \qquad z = 0^{p - a - b} 1^p 2^p,$$
+
+
+for some integers $a \ge 0$ and $b \ge 1$ with $a + b \le p$.
+
+Now pump with $i = 2$ (for any permitted decomposition):
+
+
+$$w' = xy^2 z = 0^a (0^b)^2 0^{p - a - b} 1^p 2^p = 0^{p + b} 1^p 2^p.$$
+
+
+Because $\vert{}y\vert{} = b \ge 1$, the string $w'$ contains $p + b > p$ occurrences of $0$, exactly $p$ occurrences of $1$, and exactly $p$ occurrences of $2$. By definition of $H$, a string is in $H$ only if the counts of $0$'s, $1$'s, and $2$'s are equal; since $p + b \neq p$, we have $w' \notin H$.
+
+This contradicts condition (3) of the Pumping Lemma ($xy^2 z \in H$). Therefore, our assumption is false, and $H = \{0^n 1^n 2^n : n \ge 0\}$ is not regular.
+\end{proof}
+
+\end{document}
